@@ -78,7 +78,7 @@
         <div class="list-tools"><div class="filters" role="group" aria-label="Filter tasks">
           <button class="filter active" type="button" data-filter="all" aria-pressed="true">All</button><button class="filter" type="button" data-filter="active" aria-pressed="false">Active</button><button class="filter" type="button" data-filter="completed" aria-pressed="false">Completed</button>
         </div><div class="filters"><button class="filter" id="archive-toggle" type="button" aria-pressed="false">Archived</button><button class="clear-completed" id="clear-completed" type="button" hidden>Clear completed</button></div></div>
-        <div class="search-row"><label class="sr-only" for="search">Search tasks</label><input id="search" type="search" placeholder="Search tasks…"><label class="sr-only" for="sort">Sort tasks</label><select id="sort"><option value="date">Sort by date</option><option value="priority">Sort by priority</option><option value="created">Recently added</option><option value="title">Title</option></select><div class="view-toggle" role="group" aria-label="View"><button type="button" class="active" data-view="list">List</button><button type="button" data-view="calendar">Calendar</button></div></div>
+        <div class="search-row"><label class="sr-only" for="search">Search tasks</label><input id="search" type="search" placeholder="Search tasks…"><label class="sr-only" for="sort">Sort tasks</label><select id="category-filter" aria-label="Filter category"><option value="">All categories</option></select><select id="sort"><option value="date">Sort by date</option><option value="priority">Sort by priority</option><option value="created">Recently added</option><option value="title">Title</option></select><div class="view-toggle" role="group" aria-label="View"><button type="button" class="active" data-view="list">List</button><button type="button" data-view="calendar">Calendar</button></div></div>
         <ul class="tasks" id="task-list"></ul>
         <section class="calendar" id="calendar" aria-label="Calendar view">
           <div class="calendar-head"><button id="month-prev" type="button" aria-label="Previous month">←</button><h3 id="month-label"></h3><button id="month-next" type="button" aria-label="Next month">→</button></div>
@@ -145,9 +145,7 @@
       if(Notification.permission==='denied'){$('#reminder-help').textContent='Notifications are blocked for this site. Change the permission in your browser settings.';return Promise.resolve(false)}
       return Notification.requestPermission().then(permission=>{const ok=permission==='granted';$('#reminder-help').textContent=ok?'Browser reminders enabled. Keep this page open at the reminder time.':'Notifications were not allowed. You can still see reminders while using Daymark.';return ok});
     }
-    function fireReminder(task,when){
-      const key=task.id+'|'+when;if(task.notifiedFor===key)return;
-      task.notifiedFor=key;task.snoozeUntil='';
+    function fireReminder(task){
       const message=task.title+(task.category?' · '+task.category:'');
       if('Notification' in window&&Notification.permission==='granted'){
         try{const n=new Notification('Daymark reminder',{body:message,tag:'daymark-'+task.id,icon:'./icon.svg'});n.onclick=()=>{window.focus();n.close()}}catch{}
@@ -156,18 +154,21 @@
       toast('It’s time',message,[...snoozes,{label:'Done',run:()=>completeTask(task.id,true)}],0);
     }
     function checkReminders(){
-      if(!('Notification' in window)||Notification.permission!=='granted')return;
       const now=Date.now();let changed=false;
       state.tasks.forEach(task=>{
         if(task.done||task.archived||!task.eventAt)return;
         const schedule=reminderDate(task);if(!schedule)return;
-        const target=task.snoozeUntil?new Date(task.snoozeUntil):schedule;
-        const key=task.id+'|'+target.toISOString();
-        if(target.getTime()<=now&&task.notifiedFor!==key){fireReminder(task,target.toISOString());changed=true}
+        const scheduleKey=schedule.toISOString();
+        if(task.snoozeUntil){
+          const snoozeAt=new Date(task.snoozeUntil);
+          if(snoozeAt.getTime()<=now){task.snoozeUntil='';task.notifiedFor=scheduleKey;fireReminder(task);changed=true}
+        }else if(schedule.getTime()<=now&&task.notifiedFor!==scheduleKey){
+          task.notifiedFor=scheduleKey;fireReminder(task);changed=true;
+        }
       });
       if(changed){localStorage.setItem(KEY,JSON.stringify({version:VERSION,tasks:state.tasks}));render()}
     }
-    function snoozeTask(id,minutes){const task=state.tasks.find(x=>x.id===id);if(!task)return;task.snoozeUntil=new Date(Date.now()+minutes*60000).toISOString();task.notifiedFor='';persist();toast('Reminder snoozed',task.title+' · '+minutes+' minutes')}
+    function snoozeTask(id,minutes){const task=state.tasks.find(x=>x.id===id);if(!task)return;task.snoozeUntil=new Date(Date.now()+minutes*60000).toISOString();persist();toast('Reminder snoozed',task.title+' · '+minutes+' minutes')}
     function nextOccurrence(value,repeat){
       const current=new Date(value||Date.now()),next=new Date(current);
       if(repeat==='daily')next.setDate(next.getDate()+1);
@@ -178,11 +179,12 @@
     }
     function completeTask(id,done){
       const task=state.tasks.find(x=>x.id===id);if(!task)return;const previous=task.done;task.done=done;
+      let nextTask=null;
       if(done&&task.repeat!=='none'){
-        const copy={...task,id:crypto.randomUUID(),done:false,createdAt:new Date().toISOString(),eventAt:task.eventAt?nextOccurrence(task.eventAt,task.repeat):'',notifiedFor:'',snoozeUntil:'',subtasks:task.subtasks.map(s=>({...s,id:crypto.randomUUID(),done:false}))};
-        state.tasks.push(copy);
+        nextTask={...task,id:crypto.randomUUID(),done:false,createdAt:new Date().toISOString(),eventAt:task.eventAt?nextOccurrence(task.eventAt,task.repeat):'',notifiedFor:'',snoozeUntil:'',subtasks:task.subtasks.map(s=>({...s,id:crypto.randomUUID(),done:false}))};
+        state.tasks.push(nextTask);
       }
-      persist();rememberUndo(done?'Task completed':'Task reopened',()=>{task.done=previous;if(done&&task.repeat!=='none'){const i=state.tasks.findIndex(x=>x.id!==task.id&&x.title===task.title&&!x.done&&x.createdAt===new Date().toISOString());if(i>=0)state.tasks.splice(i,1)}persist()});
+      persist();rememberUndo(done?'Task completed':'Task reopened',()=>{task.done=previous;if(nextTask)state.tasks=state.tasks.filter(x=>x.id!==nextTask.id);persist()});
     }
     function safeText(value){return String(value||'').trim()}
     function collectForm(prefix){
@@ -258,6 +260,7 @@
       $('#progress-bar').style.width=(active+completed?Math.round(completed/(active+completed)*100):0)+'%';
       const upcoming=state.tasks.filter(t=>!t.done&&!t.archived&&t.eventAt&&new Date(t.eventAt)>new Date()).sort((a,b)=>new Date(a.eventAt)-new Date(b.eventAt))[0];
       $('#next-event').textContent=upcoming?upcoming.title+' · '+new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(upcoming.eventAt)):'No upcoming events yet.';
+      $('#reminder-status').textContent=!('Notification' in window)?'In-page reminders work while Daymark is open.':Notification.permission==='granted'?'Browser notifications are enabled.':'Allow browser notifications when you add an event.';
       $('#clear-completed').hidden=completed===0;
       $('#archive-toggle').classList.toggle('active',showArchived);$('#archive-toggle').setAttribute('aria-pressed',String(showArchived));
       const listHeading=showArchived?'Archived items':filter==='completed'?'Completed tasks':filter==='active'?'Active tasks':'Today’s list';$('#list-heading').textContent=listHeading;
@@ -318,7 +321,7 @@
       const file=event.target.files?.[0];if(!file)return;
       try{const parsed=JSON.parse(await file.text()),incoming=Array.isArray(parsed)?parsed:parsed.tasks;if(!Array.isArray(incoming))throw new Error('This file does not contain a Daymark task list.');
         if(!confirm('Import '+incoming.length+' items and replace the current list? Export a backup first if you want to keep the current list.'))return;
-        state.tasks=incoming.map((t,i)=>({...t,id:t.id||crypto.randomUUID(),title:String(t.title||t.text||'Imported task'),createdAt:t.createdAt||new Date().toISOString(),subtasks:Array.isArray(t.subtasks)?t.subtasks.map((s,j)=>typeof s==='string'?{id:'import-'+j,text:s,done:false}:s):[],tags:Array.isArray(t.tags)?t.tags:[]}));persist();toast('Backup imported',incoming.length+' items restored.');
+        state.tasks=incoming.map((t,i)=>({id:t.id||crypto.randomUUID(),title:String(t.title||t.text||'Imported task'),done:Boolean(t.done),createdAt:t.createdAt||new Date().toISOString(),eventAt:t.eventAt||t.dueAt||t.remindAt||'',reminderOffset:Number(t.reminderOffset||0),notifiedFor:t.notifiedFor||'',snoozeUntil:t.snoozeUntil||'',repeat:['daily','weekdays','weekly','monthly'].includes(t.repeat)?t.repeat:'none',priority:['high','medium','low'].includes(t.priority)?t.priority:'medium',category:String(t.category||''),tags:Array.isArray(t.tags)?t.tags:(typeof t.tags==='string'?t.tags.split(',').map(x=>x.trim()).filter(Boolean):[]),notes:String(t.notes||''),subtasks:Array.isArray(t.subtasks)?t.subtasks.map((s,j)=>typeof s==='string'?{id:'import-'+j,text:s,done:false}:s):[],archived:Boolean(t.archived)}));persist();toast('Backup imported',incoming.length+' items restored.');
       }catch(error){toast('Could not import backup',error.message||'Check that this is a Daymark JSON backup.')}
       finally{event.target.value=''}
     });
