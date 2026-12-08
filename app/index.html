@@ -20,6 +20,13 @@
     .tasks{list-style:none;padding:0;margin:10px 0 0}.task{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #f0f0eb}.task:last-child{border-bottom:0}
     .task input{appearance:none;width:19px;height:19px;border:1.5px solid #c5c9c0;border-radius:50%;cursor:pointer;flex:0 0 auto}.task input:checked{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 4px white}
     .task label{flex:1;overflow-wrap:anywhere;cursor:pointer}.task.done label{color:#999d95;text-decoration:line-through}.delete{border:0;background:none;color:#9a9e96;font-size:19px;line-height:1;cursor:pointer;padding:4px 7px;border-radius:7px}.delete:hover{background:#f7eeec;color:#a34437}
+    .list-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 3px}
+    .filters{display:flex;gap:4px}.filter,.clear-completed{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:7px 9px;border-radius:8px;cursor:pointer}
+    .filter:hover,.clear-completed:hover{background:#f4f5f1;color:var(--ink)}.filter.active{background:var(--pale);color:var(--green);font-weight:700}
+    .clear-completed{color:#9a6259}.clear-completed[hidden]{display:none}
+    .edit-input{flex:1;min-width:0;border:1px solid #9bb5a1;border-radius:8px;padding:8px 10px;font:inherit;outline:none}
+    .task-actions{display:flex;gap:3px}.task-actions button{border:0;background:transparent;color:#777d74;font:inherit;font-size:12px;padding:6px 8px;border-radius:7px;cursor:pointer}
+    .task-actions button:hover{background:#f3f4f0;color:var(--green)}.task-actions .save-edit{background:var(--green);color:white}.task-actions .save-edit:hover{background:#244b38;color:white}
     .empty{padding:28px 6px;color:var(--muted);text-align:center;font-size:14px}.side{display:grid;gap:14px}.note{background:var(--pale);border-radius:16px;padding:20px}.note .number{font:40px/1 Georgia,serif;color:var(--green);margin:12px 0 7px}.note p{font-size:13px;color:#58665b;margin:0}.hint{font-size:12px;color:var(--muted);padding:3px 2px}
     @media(max-width:700px){.shell{padding-top:28px}.top{margin-bottom:50px}.board{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.panel{padding:19px}.date{max-width:130px;text-align:right}}
     @media(max-width:420px){.side{grid-template-columns:1fr}.add button{padding:0 13px}}
@@ -33,6 +40,14 @@
       <div class="panel">
         <div class="panel-head"><h2>Today’s list</h2><span class="count" id="count">0 tasks</span></div>
         <form class="add" id="form"><input id="new-task" maxlength="120" placeholder="Add a task…" aria-label="New task" required><button type="submit">Add</button></form>
+        <div class="list-tools">
+          <div class="filters" role="group" aria-label="Filter tasks">
+            <button class="filter active" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter" type="button" data-filter="active" aria-pressed="false">Active</button>
+            <button class="filter" type="button" data-filter="completed" aria-pressed="false">Completed</button>
+          </div>
+          <button class="clear-completed" id="clear-completed" type="button">Clear completed</button>
+        </div>
         <ul class="tasks" id="tasks"></ul>
       </div>
       <aside class="side">
@@ -44,20 +59,54 @@
   <script>
     const KEY='daymark-tasks-v1';
     let items=[];try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{items=[]}
+    let activeFilter='all',editingId=null;
     const list=document.querySelector('#tasks'),count=document.querySelector('#count'),progress=document.querySelector('#progress');
+    const clearButton=document.querySelector('#clear-completed');
     document.querySelector('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(new Date());
     function save(){localStorage.setItem(KEY,JSON.stringify(items));render()}
     function render(){
-      list.replaceChildren();const done=items.filter(x=>x.done).length;
-      count.textContent=items.length+' '+(items.length===1?'task':'tasks');progress.textContent=done+' / '+items.length;
-      if(!items.length){const empty=document.createElement('li');empty.className='empty';empty.textContent='Nothing on the list yet. Add one small thing to begin.';list.append(empty);return}
-      items.forEach(item=>{const li=document.createElement('li');li.className='task'+(item.done?' done':'');
+      list.replaceChildren();
+      const done=items.filter(x=>x.done).length;
+      count.textContent=items.length+' '+(items.length===1?'task':'tasks');
+      progress.textContent=done+' / '+items.length;
+      clearButton.hidden=done===0;
+      document.querySelectorAll('.filter').forEach(button=>{
+        const selected=button.dataset.filter===activeFilter;
+        button.classList.toggle('active',selected);
+        button.setAttribute('aria-pressed',String(selected));
+      });
+      const visibleItems=items.filter(item=>activeFilter==='all'||(activeFilter==='active'&&!item.done)||(activeFilter==='completed'&&item.done));
+      if(!visibleItems.length){
+        const empty=document.createElement('li');empty.className='empty';
+        empty.textContent=items.length===0?'Nothing on the list yet. Add one small thing to begin.':activeFilter==='active'?'No active tasks. You’re all caught up.':activeFilter==='completed'?'No completed tasks yet.':'No tasks to show.';
+        list.append(empty);return;
+      }
+      visibleItems.forEach(item=>{
+        const li=document.createElement('li');li.className='task'+(item.done?' done':'');
         const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=item.done;checkbox.id='task-'+item.id;checkbox.setAttribute('aria-label','Mark task complete');checkbox.addEventListener('change',()=>{item.done=checkbox.checked;save()});
+        li.append(checkbox);
+        if(editingId===item.id){
+          const input=document.createElement('input');input.className='edit-input';input.value=item.text;input.maxLength=120;input.setAttribute('aria-label','Edit task');input.required=true;
+          const actions=document.createElement('div');actions.className='task-actions';
+          const saveButton=document.createElement('button');saveButton.type='button';saveButton.className='save-edit';saveButton.textContent='Save';
+          const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.textContent='Cancel';
+          const commit=()=>{const value=input.value.trim();if(!value){input.setCustomValidity('Enter a task name.');input.reportValidity();return}item.text=value;editingId=null;save()};
+          saveButton.addEventListener('click',commit);
+          cancelButton.addEventListener('click',()=>{editingId=null;render()});
+          input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();commit()}if(event.key==='Escape'){editingId=null;render()}});
+          input.addEventListener('input',()=>input.setCustomValidity(''));
+          actions.append(saveButton,cancelButton);li.append(input,actions);
+          list.append(li);input.focus();input.select();return;
+        }
         const label=document.createElement('label');label.htmlFor=checkbox.id;label.textContent=item.text;
-        const remove=document.createElement('button');remove.className='delete';remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Delete '+item.text);remove.addEventListener('click',()=>{items=items.filter(x=>x.id!==item.id);save()});
-        li.append(checkbox,label,remove);list.append(li)
-      })
+        const actions=document.createElement('div');actions.className='task-actions';
+        const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+item.text);edit.addEventListener('click',()=>{editingId=item.id;render()});
+        const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.setAttribute('aria-label','Delete '+item.text);remove.addEventListener('click',()=>{items=items.filter(x=>x.id!==item.id);save()});
+        actions.append(edit,remove);li.append(label,actions);list.append(li);
+      });
     }
+    document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{activeFilter=button.dataset.filter;editingId=null;render()}));
+    clearButton.addEventListener('click',()=>{items=items.filter(item=>!item.done);editingId=null;save()});
     document.querySelector('#form').addEventListener('submit',e=>{e.preventDefault();const input=document.querySelector('#new-task'),text=input.value.trim();if(!text)return;items.push({id:crypto.randomUUID(),text,done:false});input.value='';save();input.focus()});
     render();
   </script>
