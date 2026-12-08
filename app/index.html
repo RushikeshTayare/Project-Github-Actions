@@ -6,40 +6,40 @@
   <meta name="theme-color" content="#f5f3ee">
   <title>Daymark — a little more focused</title>
   <style>
-    :root{color-scheme:light;--ink:#20251f;--muted:#72776f;--line:#e7e7df;--green:#315f49;--pale:#e8f0e9;--paper:#fff}
-    *{box-sizing:border-box}body{margin:0;background:#f5f3ee;color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    :root{color-scheme:light;--ink:#22213b;--muted:#77758e;--line:#e7e4f0;--accent:#6554d9;--gold:#f4ba56;--pale:#efedff;--paper:#fff}
+    *{box-sizing:border-box}body{margin:0;background:#f7f6fc;color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     .shell{width:min(960px,calc(100% - 36px));margin:0 auto;padding:54px 0 72px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:74px}
-    .brand{font-weight:750;letter-spacing:-.04em;font-size:21px}.brand span{color:var(--green)}.date{font-size:13px;color:var(--muted)}
-    .intro{max-width:610px;margin:0 0 35px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.15em;color:var(--green);font-weight:700}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.04em;font-size:21px}.brand-mark{width:32px;height:32px;flex:0 0 auto}.brand span{color:var(--ink)}.date{font-size:13px;color:var(--muted)}
+    .intro{max-width:610px;margin:0 0 35px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.15em;color:var(--accent);font-weight:700}
     h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-.04em;line-height:1.05;font-size:clamp(40px,7vw,68px);margin:12px 0}.intro p{color:var(--muted);margin:13px 0 0;font-size:17px}
     .board{display:grid;grid-template-columns:1fr 260px;gap:22px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 12px 40px #252b2010}
     .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.panel h2{font-size:16px;margin:0;letter-spacing:-.02em}
-    .count{font-size:12px;color:var(--muted)}.add{display:flex;gap:9px;margin-bottom:12px}
-    input{font:inherit;min-width:0}.add input{flex:1;border:1px solid var(--line);border-radius:10px;padding:12px 13px;outline:none}
-    .add input:focus{border-color:#7a9d85;box-shadow:0 0 0 3px #315f491a}.add button,.clear{border:0;border-radius:10px;background:var(--green);color:#fff;font:inherit;font-weight:650;padding:0 17px;cursor:pointer}.add button:hover{background:#244b38}
+    .count{font-size:12px;color:var(--muted)}.add{display:block;margin-bottom:12px}.add-input-row{display:flex;gap:9px}.reminder-field{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--muted);font-size:12px}.reminder-field input{border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:white}.reminder-help{font-size:11px;color:var(--muted);margin:6px 1px 0}
+    input{font:inherit;min-width:0}.add-input-row input{flex:1;border:1px solid var(--line);border-radius:10px;padding:12px 13px;outline:none}
+    .add-input-row input:focus,.reminder-field input:focus{border-color:#a699ff;box-shadow:0 0 0 3px #6554d91a;outline:none}.add-input-row button,.clear{border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:650;padding:0 17px;cursor:pointer}.add-input-row button:hover{background:#4d3cbd}
     .tasks{list-style:none;padding:0;margin:10px 0 0}.task{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #f0f0eb}.task:last-child{border-bottom:0}
-    .task input{appearance:none;width:19px;height:19px;border:1.5px solid #c5c9c0;border-radius:50%;cursor:pointer;flex:0 0 auto}.task input:checked{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 4px white}
-    .task label{flex:1;overflow-wrap:anywhere;cursor:pointer}.task.done label{color:#999d95;text-decoration:line-through}.delete{border:0;background:none;color:#9a9e96;font-size:19px;line-height:1;cursor:pointer;padding:4px 7px;border-radius:7px}.delete:hover{background:#f7eeec;color:#a34437}
+    .task input[type="checkbox"]{appearance:none;width:19px;height:19px;border:1.5px solid #c5c9d0;border-radius:50%;cursor:pointer;flex:0 0 auto}.task input[type="checkbox"]:checked{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 4px white}
+    .task-main{flex:1;min-width:0}.task-main label{display:block;overflow-wrap:anywhere;cursor:pointer}.reminder-meta{display:block;margin-top:3px;font-size:11px;color:#77758e}.task.done .task-main label{color:#999d95;text-decoration:line-through}.delete{border:0;background:none;color:#9a9e96;font-size:19px;line-height:1;cursor:pointer;padding:4px 7px;border-radius:7px}.delete:hover{background:#f7eeec;color:#a34437}
     .list-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 3px}
     .filters{display:flex;gap:4px}.filter,.clear-completed{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:7px 9px;border-radius:8px;cursor:pointer}
-    .filter:hover,.clear-completed:hover{background:#f4f5f1;color:var(--ink)}.filter.active{background:var(--pale);color:var(--green);font-weight:700}
+    .filter:hover,.clear-completed:hover{background:#f4f5f1;color:var(--ink)}.filter.active{background:var(--pale);color:var(--accent);font-weight:700}
     .clear-completed{color:#9a6259}.clear-completed[hidden]{display:none}
-    .edit-input{flex:1;min-width:0;border:1px solid #9bb5a1;border-radius:8px;padding:8px 10px;font:inherit;outline:none}
+    .edit-stack{flex:1;min-width:0;display:grid;gap:7px}.edit-input{width:100%;min-width:0;border:1px solid #a699ff;border-radius:8px;padding:8px 10px;font:inherit;outline:none}.edit-reminder{max-width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:12px inherit}
     .task-actions{display:flex;gap:3px}.task-actions button{border:0;background:transparent;color:#777d74;font:inherit;font-size:12px;padding:6px 8px;border-radius:7px;cursor:pointer}
-    .task-actions button:hover{background:#f3f4f0;color:var(--green)}.task-actions .save-edit{background:var(--green);color:white}.task-actions .save-edit:hover{background:#244b38;color:white}
-    .empty{padding:28px 6px;color:var(--muted);text-align:center;font-size:14px}.side{display:grid;gap:14px}.note{background:var(--pale);border-radius:16px;padding:20px}.note .number{font:40px/1 Georgia,serif;color:var(--green);margin:12px 0 7px}.note p{font-size:13px;color:#58665b;margin:0}.hint{font-size:12px;color:var(--muted);padding:3px 2px}
+    .task-actions button:hover{background:#f0edff;color:var(--accent)}.task-actions .save-edit{background:var(--accent);color:white}.task-actions .save-edit:hover{background:#4d3cbd;color:white}
+    .empty{padding:28px 6px;color:var(--muted);text-align:center;font-size:14px}.side{display:grid;gap:14px}.note{background:var(--pale);border:1px solid #e1dcff;border-radius:16px;padding:20px}.note .number{font:40px/1 Georgia,serif;color:var(--accent);margin:12px 0 7px}.note p{font-size:13px;color:#625d80;margin:0}.hint{font-size:12px;color:var(--muted);padding:3px 2px}
     @media(max-width:700px){.shell{padding-top:28px}.top{margin-bottom:50px}.board{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.panel{padding:19px}.date{max-width:130px;text-align:right}}
     @media(max-width:420px){.side{grid-template-columns:1fr}.add button{padding:0 13px}}
   </style>
 </head>
 <body>
   <main class="shell">
-    <header class="top"><div class="brand">day<span>mark</span></div><div class="date" id="today"></div></header>
+    <header class="top"><div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="11" fill="#6554d9"/><path d="M16 5.5l2.8 7.7 7.7 2.8-7.7 2.8-2.8 7.7-2.8-7.7-7.7-2.8 7.7-2.8L16 5.5z" fill="#ffd27a"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg><span>daymark</span></div><div class="date" id="today"></div></header>
     <section class="intro"><div class="eyebrow">A clear start</div><h1>Make room for<br>what matters.</h1><p>A small list for the things you want to move forward today.</p></section>
     <section class="board" aria-label="Daily task list">
       <div class="panel">
         <div class="panel-head"><h2>Today’s list</h2><span class="count" id="count">0 tasks</span></div>
-        <form class="add" id="form"><input id="new-task" maxlength="120" placeholder="Add a task…" aria-label="New task" required><button type="submit">Add</button></form>
+        <form class="add" id="form"><div class="add-input-row"><input id="new-task" maxlength="120" placeholder="Add a task…" aria-label="New task" required><button type="submit">Add</button></div><label class="reminder-field" for="task-reminder"><span>Reminder</span><input id="task-reminder" type="datetime-local" aria-label="Reminder date and time"></label><p class="reminder-help" id="reminder-help">Set an optional date and time. Keep this page open for browser alerts.</p></form>
         <div class="list-tools">
           <div class="filters" role="group" aria-label="Filter tasks">
             <button class="filter active" type="button" data-filter="all" aria-pressed="true">All</button>
@@ -64,6 +64,21 @@
     const clearButton=document.querySelector('#clear-completed');
     document.querySelector('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(new Date());
     function save(){localStorage.setItem(KEY,JSON.stringify(items));render()}
+    function toLocalInputValue(value){if(!value)return '';const date=new Date(value);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+    async function ensureNotifications(){
+      const help=document.querySelector('#reminder-help');
+      if(!('Notification' in window)){help.textContent='This browser does not support desktop notifications.';return false}
+      let permission=Notification.permission;
+      if(permission==='default')permission=await Notification.requestPermission();
+      help.textContent=permission==='granted'?'Browser reminders are enabled. Keep this page open at the reminder time.': 'Allow notifications for this site in browser settings to receive reminders.';
+      return permission==='granted';
+    }
+    function checkReminders(){
+      if(!('Notification' in window)||Notification.permission!=='granted')return;
+      const now=Date.now();let changed=false;
+      items.forEach(item=>{if(item.remindAt&&!item.done&&!item.notified&&new Date(item.remindAt).getTime()<=now){new Notification('Daymark reminder',{body:item.text,tag:'daymark-'+item.id});item.notified=true;changed=true}});
+      if(changed)localStorage.setItem(KEY,JSON.stringify(items));
+    }
     function render(){
       list.replaceChildren();
       const done=items.filter(x=>x.done).length;
@@ -86,29 +101,34 @@
         const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=item.done;checkbox.id='task-'+item.id;checkbox.setAttribute('aria-label','Mark task complete');checkbox.addEventListener('change',()=>{item.done=checkbox.checked;save()});
         li.append(checkbox);
         if(editingId===item.id){
+          const stack=document.createElement('div');stack.className='edit-stack';
           const input=document.createElement('input');input.className='edit-input';input.value=item.text;input.maxLength=120;input.setAttribute('aria-label','Edit task');input.required=true;
+          const reminderInput=document.createElement('input');reminderInput.className='edit-reminder';reminderInput.type='datetime-local';reminderInput.value=toLocalInputValue(item.remindAt);reminderInput.setAttribute('aria-label','Reminder date and time');
+          stack.append(input,reminderInput);
           const actions=document.createElement('div');actions.className='task-actions';
           const saveButton=document.createElement('button');saveButton.type='button';saveButton.className='save-edit';saveButton.textContent='Save';
           const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.textContent='Cancel';
-          const commit=()=>{const value=input.value.trim();if(!value){input.setCustomValidity('Enter a task name.');input.reportValidity();return}item.text=value;editingId=null;save()};
+          const commit=async()=>{const value=input.value.trim();if(!value){input.setCustomValidity('Enter a task name.');input.reportValidity();return}const nextReminder=reminderInput.value?new Date(reminderInput.value).toISOString():'';if(nextReminder!==item.remindAt)item.notified=false;item.text=value;item.remindAt=nextReminder;if(nextReminder)await ensureNotifications();editingId=null;save();checkReminders()};
           saveButton.addEventListener('click',commit);
           cancelButton.addEventListener('click',()=>{editingId=null;render()});
           input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();commit()}if(event.key==='Escape'){editingId=null;render()}});
           input.addEventListener('input',()=>input.setCustomValidity(''));
-          actions.append(saveButton,cancelButton);li.append(input,actions);
+          actions.append(saveButton,cancelButton);li.append(stack,actions);
           list.append(li);input.focus();input.select();return;
         }
-        const label=document.createElement('label');label.htmlFor=checkbox.id;label.textContent=item.text;
+        const main=document.createElement('div');main.className='task-main';
+        const label=document.createElement('label');label.htmlFor=checkbox.id;label.textContent=item.text;main.append(label);
+        if(item.remindAt){const reminder=document.createElement('span');reminder.className='reminder-meta';reminder.textContent='Reminder · '+new Date(item.remindAt).toLocaleString();main.append(reminder)}
         const actions=document.createElement('div');actions.className='task-actions';
         const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+item.text);edit.addEventListener('click',()=>{editingId=item.id;render()});
         const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.setAttribute('aria-label','Delete '+item.text);remove.addEventListener('click',()=>{items=items.filter(x=>x.id!==item.id);save()});
-        actions.append(edit,remove);li.append(label,actions);list.append(li);
+        actions.append(edit,remove);li.append(main,actions);list.append(li);
       });
     }
     document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{activeFilter=button.dataset.filter;editingId=null;render()}));
     clearButton.addEventListener('click',()=>{items=items.filter(item=>!item.done);editingId=null;save()});
-    document.querySelector('#form').addEventListener('submit',e=>{e.preventDefault();const input=document.querySelector('#new-task'),text=input.value.trim();if(!text)return;items.push({id:crypto.randomUUID(),text,done:false});input.value='';save();input.focus()});
-    render();
+    document.querySelector('#form').addEventListener('submit',async e=>{e.preventDefault();const input=document.querySelector('#new-task'),reminder=document.querySelector('#task-reminder'),text=input.value.trim();if(!text)return;const remindAt=reminder.value?new Date(reminder.value).toISOString():'';if(remindAt)await ensureNotifications();items.push({id:crypto.randomUUID(),text,done:false,remindAt,notified:false});input.value='';reminder.value='';save();input.focus();checkReminders()});
+    render();checkReminders();setInterval(checkReminders,15000);
   </script>
 </body>
 </html>
