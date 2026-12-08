@@ -40,9 +40,9 @@ flowchart LR
   Web --> SW[Service worker]
   SW --> Cache[(Offline app shell cache)]
 
-  Push[Push event] -. "handler exists; no subscription backend configured" .-> SW
+  BrowserPush[Web push event] -. "handler exists; no subscription backend configured" .-> SW
 
-  Push[Repository change] --> Actions[GitHub Actions]
+  RepoChange[Repository change] --> Actions[GitHub Actions]
   Actions --> Docker[Build and inspect Docker image]
   Actions --> Artifact[Upload app/ as Pages artifact]
   Artifact --> Deploy[Deploy to GitHub Pages]
