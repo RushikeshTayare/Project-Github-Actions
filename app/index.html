@@ -3,132 +3,339 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f3ee">
-  <title>Daymark — a little more focused</title>
+  <meta name="theme-color" content="#6554d9">
+  <meta name="description" content="Daymark is a simple daily planner for tasks and events.">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <title>Daymark — make room for what matters</title>
   <style>
-    :root{color-scheme:light;--ink:#22213b;--muted:#77758e;--line:#e7e4f0;--accent:#6554d9;--gold:#f4ba56;--pale:#efedff;--paper:#fff}
-    *{box-sizing:border-box}body{margin:0;background:#f7f6fc;color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    .shell{width:min(960px,calc(100% - 36px));margin:0 auto;padding:54px 0 72px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:74px}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.04em;font-size:21px}.brand-mark{width:32px;height:32px;flex:0 0 auto}.brand span{color:var(--ink)}.date{font-size:13px;color:var(--muted)}
-    .intro{max-width:610px;margin:0 0 35px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.15em;color:var(--accent);font-weight:700}
-    h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-.04em;line-height:1.05;font-size:clamp(40px,7vw,68px);margin:12px 0}.intro p{color:var(--muted);margin:13px 0 0;font-size:17px}
-    .board{display:grid;grid-template-columns:1fr 260px;gap:22px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 12px 40px #252b2010}
-    .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.panel h2{font-size:16px;margin:0;letter-spacing:-.02em}
-    .count{font-size:12px;color:var(--muted)}.add{display:block;margin-bottom:12px}.add-input-row{display:flex;gap:9px}.reminder-field{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--muted);font-size:12px}.reminder-field input{border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:white}.reminder-help{font-size:11px;color:var(--muted);margin:6px 1px 0}
-    input{font:inherit;min-width:0}.add-input-row input{flex:1;border:1px solid var(--line);border-radius:10px;padding:12px 13px;outline:none}
-    .add-input-row input:focus,.reminder-field input:focus{border-color:#a699ff;box-shadow:0 0 0 3px #6554d91a;outline:none}.add-input-row button,.clear{border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:650;padding:0 17px;cursor:pointer}.add-input-row button:hover{background:#4d3cbd}
-    .tasks{list-style:none;padding:0;margin:10px 0 0}.task{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #f0f0eb}.task:last-child{border-bottom:0}
-    .task input[type="checkbox"]{appearance:none;width:19px;height:19px;border:1.5px solid #c5c9d0;border-radius:50%;cursor:pointer;flex:0 0 auto}.task input[type="checkbox"]:checked{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 4px white}
-    .task-main{flex:1;min-width:0}.task-main label{display:block;overflow-wrap:anywhere;cursor:pointer}.reminder-meta{display:block;margin-top:3px;font-size:11px;color:#77758e}.task.done .task-main label{color:#999d95;text-decoration:line-through}.delete{border:0;background:none;color:#9a9e96;font-size:19px;line-height:1;cursor:pointer;padding:4px 7px;border-radius:7px}.delete:hover{background:#f7eeec;color:#a34437}
-    .list-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 3px}
-    .filters{display:flex;gap:4px}.filter,.clear-completed{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:7px 9px;border-radius:8px;cursor:pointer}
-    .filter:hover,.clear-completed:hover{background:#f4f5f1;color:var(--ink)}.filter.active{background:var(--pale);color:var(--accent);font-weight:700}
-    .clear-completed{color:#9a6259}.clear-completed[hidden]{display:none}
-    .edit-stack{flex:1;min-width:0;display:grid;gap:7px}.edit-input{width:100%;min-width:0;border:1px solid #a699ff;border-radius:8px;padding:8px 10px;font:inherit;outline:none}.edit-reminder{max-width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;font-family:inherit}
-    .task-actions{display:flex;gap:3px}.task-actions button{border:0;background:transparent;color:#777d74;font:inherit;font-size:12px;padding:6px 8px;border-radius:7px;cursor:pointer}
-    .task-actions button:hover{background:#f0edff;color:var(--accent)}.task-actions .save-edit{background:var(--accent);color:white}.task-actions .save-edit:hover{background:#4d3cbd;color:white}
-    .empty{padding:28px 6px;color:var(--muted);text-align:center;font-size:14px}.side{display:grid;gap:14px}.note{background:var(--pale);border:1px solid #e1dcff;border-radius:16px;padding:20px}.note .number{font:40px/1 Georgia,serif;color:var(--accent);margin:12px 0 7px}.note p{font-size:13px;color:#625d80;margin:0}.hint{font-size:12px;color:var(--muted);padding:3px 2px}
-    @media(max-width:700px){.shell{padding-top:28px}.top{margin-bottom:50px}.board{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.panel{padding:19px}.date{max-width:130px;text-align:right}}
-    @media(max-width:420px){.side{grid-template-columns:1fr}.add button{padding:0 13px}}
+    :root{color-scheme:light;--bg:#f7f6fc;--ink:#22213b;--muted:#77758e;--line:#e7e4f0;--accent:#6554d9;--accent-strong:#4d3cbd;--pale:#efedff;--gold:#f4ba56;--paper:#fff;--danger:#b94b60;--shadow:0 12px 38px #30276010}
+    body[data-theme="ocean"]{--accent:#247c91;--accent-strong:#145c70;--pale:#e4f3f5;--gold:#f0bc65}
+    body[data-theme="sunset"]{--accent:#c25a72;--accent-strong:#9f4056;--pale:#fff0ed;--gold:#f3b44f}
+    body.dark{color-scheme:dark;--bg:#171725;--ink:#f1efff;--muted:#aaa7c1;--line:#343348;--paper:#222235;--pale:#302d4a;--shadow:0 12px 38px #0004}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:background .2s,color .2s}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{width:min(1120px,calc(100% - 34px));margin:0 auto;padding:28px 0 64px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:58px}.brand{display:flex;align-items:center;gap:10px;font-weight:780;letter-spacing:-.04em;font-size:21px}.brand-mark{width:34px;height:34px}.top-meta{display:flex;align-items:center;gap:10px}.today,.timezone{color:var(--muted);font-size:12px}.timezone{border-left:1px solid var(--line);padding-left:10px}
+    .icon-button,.plain-button,.theme-select{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 11px}.icon-button:hover,.plain-button:hover{border-color:var(--accent);color:var(--accent)}
+    .intro{max-width:680px;margin:0 0 30px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--accent);font-weight:750}h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em;line-height:1.04;font-size:clamp(38px,6vw,60px);margin:10px 0}
+    .intro p{color:var(--muted);margin:11px 0;font-size:16px}.intro-foot{font-size:12px!important}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.actions button,.actions label{font-size:12px}.primary{border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;padding:10px 14px}.primary:hover{background:var(--accent-strong)}
+    .board{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}.panel,.side-card{background:var(--paper);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}.panel{padding:22px}.side{display:grid;gap:13px}.side-card{padding:18px}
+    .panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.panel-head h2{font-size:16px;margin:0;letter-spacing:-.02em}.count{font-size:12px;color:var(--muted)}
+    .task-form{padding:15px;background:var(--bg);border:1px solid var(--line);border-radius:13px;margin-bottom:16px}.task-form label,.dialog-form label{display:grid;gap:5px;font-size:11px;color:var(--muted);font-weight:650}
+    .task-form input,.task-form select,.task-form textarea,.dialog-form input,.dialog-form select,.dialog-form textarea{width:100%;min-width:0;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 10px;outline:none}
+    .task-form input:focus,.task-form select:focus,.task-form textarea:focus,.dialog-form input:focus,.dialog-form select:focus,.dialog-form textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+    .form-title{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}.form-title input{font-size:14px}.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:10px}.task-form textarea,.dialog-form textarea{resize:vertical;min-height:56px}.wide{grid-column:1/-1}
+    .helper{font-size:11px;color:var(--muted);margin:8px 1px 0}.list-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+    .filters{display:flex;gap:4px}.filter,.clear-completed{border:0;background:transparent;color:var(--muted);font-size:12px;padding:7px 9px;border-radius:8px}.filter:hover,.clear-completed:hover{background:var(--pale);color:var(--accent)}.filter.active{background:var(--pale);color:var(--accent);font-weight:750}.clear-completed{color:var(--danger)}.clear-completed[hidden]{display:none}
+    .search-row{display:grid;grid-template-columns:minmax(120px,1fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:9px}.search-row input,.search-row select{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);padding:9px 10px}
+    .view-toggle{display:flex;gap:4px}.view-toggle button{border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:9px;padding:8px 10px;font-size:12px}.view-toggle button.active{background:var(--pale);color:var(--accent);border-color:var(--pale);font-weight:700}
+    .tasks{list-style:none;padding:0;margin:7px 0 0}.task{display:flex;align-items:flex-start;gap:11px;padding:14px 2px;border-bottom:1px solid var(--line)}.task:last-child{border-bottom:0}
+    .task-check{appearance:none;width:19px;height:19px;border:1.5px solid #b8b5c8;border-radius:50%;cursor:pointer;flex:0 0 auto;margin-top:2px}.task-check:checked{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 4px var(--paper)}
+    .task-main{flex:1;min-width:0}.task-title{display:block;overflow-wrap:anywhere;font-weight:600}.task.done .task-title{color:var(--muted);text-decoration:line-through}
+    .task-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:6px}.badge{font-size:10px;border-radius:99px;background:var(--pale);color:var(--accent);padding:3px 7px}.badge.priority-high{background:#ffe8ec;color:#a3364b}.badge.priority-medium{background:#fff4df;color:#8b6418}.badge.priority-low{background:#e7f3ec;color:#34724d}.dark .badge.priority-high{background:#512c3a;color:#ffc4cd}.dark .badge.priority-medium{background:#4c412a;color:#ffe2a6}.dark .badge.priority-low{background:#284735;color:#b9ebcb}
+    .task-notes{font-size:12px;color:var(--muted);margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}.subtasks{margin:8px 0 0;padding:0;list-style:none}.subtasks li{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);padding:3px 0}.subtasks input{accent-color:var(--accent)}.subtasks .done{text-decoration:line-through}
+    .task-actions{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}.task-actions button{border:0;background:transparent;color:var(--muted);font-size:11px;padding:5px 7px;border-radius:7px}.task-actions button:hover{background:var(--pale);color:var(--accent)}.task-actions .delete:hover{background:#fff0f1;color:var(--danger)}
+    .empty{padding:28px 6px;color:var(--muted);text-align:center;font-size:13px}.side-card h3{font-size:13px;margin:0}.progress-number{font:38px/1.1 Georgia,serif;color:var(--accent);margin:13px 0 7px}.side-card p{font-size:12px;color:var(--muted);margin:5px 0 0}.bar{height:6px;background:var(--pale);border-radius:9px;margin-top:13px;overflow:hidden}.bar span{display:block;height:100%;background:var(--accent);border-radius:9px;transition:width .2s}.reminder-status{font-size:11px;color:var(--muted);margin-top:10px}
+    .calendar{display:none}.calendar.visible{display:block}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin:12px 0}.calendar-head h3{font-size:14px;margin:0}.calendar-head button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 10px}
+    .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.weekday{text-align:center;font-size:10px;color:var(--muted);padding:5px 0}.day-cell{min-height:54px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;text-align:left;padding:6px;font-size:11px}.day-cell:hover,.day-cell.selected{border-color:var(--accent);background:var(--pale)}.day-cell.outside{color:#aaa}.day-dot{display:block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:5px}.calendar-day-title{font-size:13px;margin:18px 0 5px}
+    .toast-stack{position:fixed;right:18px;bottom:18px;z-index:5;display:grid;gap:9px;width:min(360px,calc(100vw - 36px))}.toast{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:13px;box-shadow:0 15px 35px #17132725}.toast strong{display:block;font-size:13px}.toast p{font-size:12px;color:var(--muted);margin:4px 0 8px;overflow-wrap:anywhere}.toast-actions{display:flex;gap:5px;flex-wrap:wrap}.toast-actions button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:5px 8px;font-size:11px}.toast-actions button:hover{border-color:var(--accent);color:var(--accent)}
+    dialog{border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);padding:0;width:min(600px,calc(100vw - 28px));box-shadow:0 24px 70px #0004}dialog::backdrop{background:#14132288}.dialog-inner{padding:21px}.dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.dialog-head h2{font-size:16px;margin:0}.dialog-head button{border:0;background:transparent;color:var(--muted);font-size:21px}.dialog-form{display:grid;gap:11px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+    .hidden{display:none!important}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:800px){.board{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.top{margin-bottom:43px}}
+    @media(max-width:560px){.shell{width:min(100% - 24px,1120px);padding-top:18px}.top{align-items:flex-start;margin-bottom:38px}.top-meta{flex-wrap:wrap;justify-content:flex-end}.today{display:none}.timezone{border:0;padding:0}.panel{padding:15px}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.search-row{grid-template-columns:minmax(0,1fr) 120px}.view-toggle{grid-column:1/-1}.task-actions{max-width:92px}.task-actions button{padding:5px}.side{grid-template-columns:1fr 1fr}}
+    @media(max-width:380px){.side{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.wide{grid-column:auto}.day-cell{min-height:43px;padding:4px}.task-actions{max-width:74px}}
   </style>
 </head>
-<body>
+<body data-theme="violet">
   <main class="shell">
-    <header class="top"><div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="11" fill="#6554d9"/><path d="M16 5.5l2.8 7.7 7.7 2.8-7.7 2.8-2.8 7.7-2.8-7.7-7.7-2.8 7.7-2.8L16 5.5z" fill="#ffd27a"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg><span>daymark</span></div><div class="date" id="today"></div></header>
-    <section class="intro"><div class="eyebrow">A clear start</div><h1>Make room for<br>what matters.</h1><p>A small list for the things you want to move forward today.</p></section>
-    <section class="board" aria-label="Daily task list">
-      <div class="panel">
-        <div class="panel-head"><h2>Today’s list</h2><span class="count" id="count">0 tasks</span></div>
-        <form class="add" id="form"><div class="add-input-row"><input id="new-task" maxlength="120" placeholder="Add a task…" aria-label="New task" required><button type="submit">Add</button></div><label class="reminder-field" for="task-reminder"><span>Reminder</span><input id="task-reminder" type="datetime-local" aria-label="Reminder date and time"></label><p class="reminder-help" id="reminder-help">Set an optional date and time. Keep this page open for browser alerts.</p></form>
-        <div class="list-tools">
-          <div class="filters" role="group" aria-label="Filter tasks">
-            <button class="filter active" type="button" data-filter="all" aria-pressed="true">All</button>
-            <button class="filter" type="button" data-filter="active" aria-pressed="false">Active</button>
-            <button class="filter" type="button" data-filter="completed" aria-pressed="false">Completed</button>
-          </div>
-          <button class="clear-completed" id="clear-completed" type="button">Clear completed</button>
-        </div>
-        <ul class="tasks" id="tasks"></ul>
+    <header class="top">
+      <div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="11" fill="#6554d9"/><path d="M16 5.5l2.8 7.7 7.7 2.8-7.7 2.8-2.8 7.7-2.8-7.7-7.7-2.8 7.7-2.8L16 5.5z" fill="#ffd27a"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg><span>daymark</span></div>
+      <div class="top-meta"><span class="today" id="today"></span><span class="timezone" id="timezone"></span><select class="theme-select" id="theme-select" aria-label="Color theme"><option value="violet">Violet</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option></select><button class="icon-button" id="dark-toggle" type="button" aria-pressed="false">Dark mode</button></div>
+    </header>
+    <section class="intro"><div class="eyebrow">A clear start</div><h1>Make room for<br>what matters.</h1><p>Your calm little space for tasks, events, and reminders.</p><p class="intro-foot">Reminders notify while this page is open. Install Daymark for an app-like, offline experience.</p>
+      <div class="actions">
+        <button class="plain-button" id="export-btn" type="button">Export backup</button><label class="plain-button" for="import-file">Import backup</label><input class="sr-only" id="import-file" type="file" accept="application/json,.json"><button class="plain-button" id="share-btn" type="button">Share list</button><button class="plain-button hidden" id="install-btn" type="button">Install app</button>
       </div>
+    </section>
+    <section class="board">
+      <section class="panel" aria-label="Daily task list">
+        <div class="panel-head"><h2 id="list-heading">Today’s list</h2><span class="count" id="count"></span></div>
+        <form class="task-form" id="task-form">
+          <div class="form-title"><label class="sr-only" for="new-title">New task or event</label><input id="new-title" maxlength="160" placeholder="Add a task or event…" required><button class="primary" type="submit">Add</button></div>
+          <div class="form-grid">
+            <label>Event date and time<input id="new-event" type="datetime-local"></label>
+            <label>Remind me<select id="new-offset"><option value="0">At event time</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select></label>
+            <label>Repeat<select id="new-repeat"><option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekdays">Every weekday</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
+            <label>Priority<select id="new-priority"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select></label>
+            <label>Category<input id="new-category" maxlength="40" placeholder="Personal, work…"></label>
+            <label>Tags<input id="new-tags" maxlength="120" placeholder="Comma separated"></label>
+            <label class="wide">Notes<textarea id="new-notes" maxlength="500" placeholder="Optional details"></textarea></label>
+            <label class="wide">Subtasks<textarea id="new-subtasks" maxlength="500" placeholder="One subtask per line"></textarea></label>
+          </div>
+          <p class="helper" id="reminder-help">Choose an event time to set a reminder. Allow notifications when your browser asks.</p>
+        </form>
+        <div class="list-tools"><div class="filters" role="group" aria-label="Filter tasks">
+          <button class="filter active" type="button" data-filter="all" aria-pressed="true">All</button><button class="filter" type="button" data-filter="active" aria-pressed="false">Active</button><button class="filter" type="button" data-filter="completed" aria-pressed="false">Completed</button>
+        </div><div class="filters"><button class="filter" id="archive-toggle" type="button" aria-pressed="false">Archived</button><button class="clear-completed" id="clear-completed" type="button" hidden>Clear completed</button></div></div>
+        <div class="search-row"><label class="sr-only" for="search">Search tasks</label><input id="search" type="search" placeholder="Search tasks…"><label class="sr-only" for="sort">Sort tasks</label><select id="sort"><option value="date">Sort by date</option><option value="priority">Sort by priority</option><option value="created">Recently added</option><option value="title">Title</option></select><div class="view-toggle" role="group" aria-label="View"><button type="button" class="active" data-view="list">List</button><button type="button" data-view="calendar">Calendar</button></div></div>
+        <ul class="tasks" id="task-list"></ul>
+        <section class="calendar" id="calendar" aria-label="Calendar view">
+          <div class="calendar-head"><button id="month-prev" type="button" aria-label="Previous month">←</button><h3 id="month-label"></h3><button id="month-next" type="button" aria-label="Next month">→</button></div>
+          <div class="calendar-grid" id="calendar-grid"></div><h4 class="calendar-day-title" id="selected-day-title"></h4><ul class="tasks" id="day-list"></ul>
+        </section>
+      </section>
       <aside class="side">
-        <div class="note"><div class="eyebrow">A little progress</div><div class="number" id="progress">0 / 0</div><p>tasks done today. Keep going at your own pace.</p></div>
-        <div class="hint">Your list is saved on this device automatically.</div>
+        <section class="side-card"><h3>A little progress</h3><div class="progress-number" id="progress-number">0 / 0</div><p>active tasks complete</p><div class="bar"><span id="progress-bar" style="width:0%"></span></div></section>
+        <section class="side-card"><h3>Next up</h3><p id="next-event">No upcoming events yet.</p><div class="reminder-status" id="reminder-status"></div></section>
+        <section class="side-card"><h3>Keyboard tips</h3><p><kbd>/</kbd> Search</p><p><kbd>N</kbd> New task</p><p><kbd>Esc</kbd> Clear search</p></section>
       </aside>
     </section>
   </main>
+  <dialog id="edit-dialog"><div class="dialog-inner"><div class="dialog-head"><h2>Edit task</h2><button type="button" id="dialog-close" aria-label="Close">×</button></div>
+    <form class="dialog-form" id="edit-form">
+      <input id="edit-id" type="hidden"><label>Task or event<input id="edit-title" maxlength="160" required></label>
+      <div class="form-grid">
+        <label>Event date and time<input id="edit-event" type="datetime-local"></label><label>Remind me<select id="edit-offset"><option value="0">At event time</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select></label>
+        <label>Repeat<select id="edit-repeat"><option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekdays">Every weekday</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label><label>Priority<select id="edit-priority"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+        <label>Category<input id="edit-category" maxlength="40"></label><label>Tags<input id="edit-tags" maxlength="120" placeholder="Comma separated"></label>
+        <label class="wide">Notes<textarea id="edit-notes" maxlength="500"></textarea></label><label class="wide">Subtasks<textarea id="edit-subtasks" maxlength="500" placeholder="One subtask per line"></textarea></label>
+      </div>
+      <div class="dialog-actions"><button class="plain-button" type="button" id="dialog-cancel">Cancel</button><button class="primary" type="submit">Save changes</button></div>
+    </form>
+  </div></dialog>
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
   <script>
-    const KEY='daymark-tasks-v1';
-    let items=[];try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{items=[]}
-    let activeFilter='all',editingId=null;
-    const list=document.querySelector('#tasks'),count=document.querySelector('#count'),progress=document.querySelector('#progress');
-    const clearButton=document.querySelector('#clear-completed');
-    document.querySelector('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(new Date());
-    function save(){localStorage.setItem(KEY,JSON.stringify(items));render()}
-    function toLocalInputValue(value){if(!value)return '';const date=new Date(value);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16)}
-    async function ensureNotifications(){
-      const help=document.querySelector('#reminder-help');
-      if(!('Notification' in window)){help.textContent='This browser does not support desktop notifications.';return false}
-      let permission=Notification.permission;
-      if(permission==='default')permission=await Notification.requestPermission();
-      help.textContent=permission==='granted'?'Browser reminders are enabled. Keep this page open at the reminder time.': 'Allow notifications for this site in browser settings to receive reminders.';
-      return permission==='granted';
+  (() => {
+    'use strict';
+    const KEY='daymark-tasks-v1', VERSION=2;
+    const $=selector=>document.querySelector(selector);
+    const taskList=$('#task-list'), toastStack=$('#toast-stack');
+    let state=loadState(), filter='all', showArchived=false, view='list', monthCursor=new Date(), selectedDay=localDayKey(new Date()), lastUndo=null, installPrompt=null;
+    function loadState(){
+      let saved=[];try{const parsed=JSON.parse(localStorage.getItem(KEY)||'[]');saved=Array.isArray(parsed)?parsed:(parsed.tasks||[])}catch{}
+      return {tasks:saved.map((task,index)=>({
+        id:String(task.id||'task-'+index),title:String(task.title||task.text||'Untitled task'),done:Boolean(task.done),createdAt:task.createdAt||new Date().toISOString(),
+        eventAt:task.eventAt||task.dueAt||task.remindAt||'',reminderOffset:Number.isFinite(Number(task.reminderOffset))?Number(task.reminderOffset):0,
+        notifiedFor:task.notifiedFor||((task.notified&&task.remindAt)?task.remindAt:''),snoozeUntil:task.snoozeUntil||'',repeat:['daily','weekdays','weekly','monthly'].includes(task.repeat)?task.repeat:'none',
+        priority:['high','medium','low'].includes(task.priority)?task.priority:'medium',category:String(task.category||''),tags:Array.isArray(task.tags)?task.tags:(typeof task.tags==='string'?task.tags.split(',').map(x=>x.trim()).filter(Boolean):[]),
+        notes:String(task.notes||''),subtasks:Array.isArray(task.subtasks)?task.subtasks.map((sub,i)=>typeof sub==='string'?{id:'sub-'+i,text:sub,done:false}:{id:sub.id||'sub-'+i,text:String(sub.text||''),done:Boolean(sub.done)}):[],
+        archived:Boolean(task.archived)
+      }))};
+    }
+    function persist(){localStorage.setItem(KEY,JSON.stringify({version:VERSION,tasks:state.tasks}));render()}
+    function localDayKey(date){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')}
+    function toLocalInput(value){if(!value)return '';const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+    function fromLocalInput(value){return value?new Date(value).toISOString():''}
+    function eventDate(task){return task.eventAt?new Date(task.eventAt):null}
+    function reminderDate(task){const due=eventDate(task);return due?new Date(due.getTime()-task.reminderOffset*60000):null}
+    function html(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
+    function toast(title,message,actions=[],timeout=7000){
+      const box=html('div','toast'),strong=html('strong','',title),p=html('p','',message),buttons=html('div','toast-actions');box.append(strong,p,buttons);
+      actions.forEach(({label,run})=>{const b=html('button','',label);b.type='button';b.addEventListener('click',()=>{run();box.remove()});buttons.append(b)});
+      toastStack.append(box);if(timeout)setTimeout(()=>box.remove(),timeout);return box;
+    }
+    function rememberUndo(message,undo){
+      lastUndo=undo;const box=toast('Undo available',message,[{label:'Undo',run:()=>{const action=lastUndo;lastUndo=null;if(action)action();}},{label:'Dismiss',run:()=>{lastUndo=null}}],8000);
+      box.dataset.kind='undo';
+    }
+    function requestNotificationPermission(){
+      if(!('Notification' in window)){$('#reminder-help').textContent='This browser does not support desktop notifications.';return Promise.resolve(false)}
+      if(Notification.permission==='granted')return Promise.resolve(true);
+      if(Notification.permission==='denied'){$('#reminder-help').textContent='Notifications are blocked for this site. Change the permission in your browser settings.';return Promise.resolve(false)}
+      return Notification.requestPermission().then(permission=>{const ok=permission==='granted';$('#reminder-help').textContent=ok?'Browser reminders enabled. Keep this page open at the reminder time.':'Notifications were not allowed. You can still see reminders while using Daymark.';return ok});
+    }
+    function fireReminder(task,when){
+      const key=task.id+'|'+when;if(task.notifiedFor===key)return;
+      task.notifiedFor=key;task.snoozeUntil='';
+      const message=task.title+(task.category?' · '+task.category:'');
+      if('Notification' in window&&Notification.permission==='granted'){
+        try{const n=new Notification('Daymark reminder',{body:message,tag:'daymark-'+task.id,icon:'./icon.svg'});n.onclick=()=>{window.focus();n.close()}}catch{}
+      }
+      const snoozes=[5,10,30].map(minutes=>({label:'Snooze '+minutes+'m',run:()=>snoozeTask(task.id,minutes)}));
+      toast('It’s time',message,[...snoozes,{label:'Done',run:()=>completeTask(task.id,true)}],0);
     }
     function checkReminders(){
       if(!('Notification' in window)||Notification.permission!=='granted')return;
       const now=Date.now();let changed=false;
-      items.forEach(item=>{if(item.remindAt&&!item.done&&!item.notified&&new Date(item.remindAt).getTime()<=now){new Notification('Daymark reminder',{body:item.text,tag:'daymark-'+item.id});item.notified=true;changed=true}});
-      if(changed)localStorage.setItem(KEY,JSON.stringify(items));
+      state.tasks.forEach(task=>{
+        if(task.done||task.archived||!task.eventAt)return;
+        const schedule=reminderDate(task);if(!schedule)return;
+        const target=task.snoozeUntil?new Date(task.snoozeUntil):schedule;
+        const key=task.id+'|'+target.toISOString();
+        if(target.getTime()<=now&&task.notifiedFor!==key){fireReminder(task,target.toISOString());changed=true}
+      });
+      if(changed){localStorage.setItem(KEY,JSON.stringify({version:VERSION,tasks:state.tasks}));render()}
+    }
+    function snoozeTask(id,minutes){const task=state.tasks.find(x=>x.id===id);if(!task)return;task.snoozeUntil=new Date(Date.now()+minutes*60000).toISOString();task.notifiedFor='';persist();toast('Reminder snoozed',task.title+' · '+minutes+' minutes')}
+    function nextOccurrence(value,repeat){
+      const current=new Date(value||Date.now()),next=new Date(current);
+      if(repeat==='daily')next.setDate(next.getDate()+1);
+      if(repeat==='weekly')next.setDate(next.getDate()+7);
+      if(repeat==='monthly')next.setMonth(next.getMonth()+1);
+      if(repeat==='weekdays'){do{next.setDate(next.getDate()+1)}while(next.getDay()===0||next.getDay()===6)}
+      return next.toISOString();
+    }
+    function completeTask(id,done){
+      const task=state.tasks.find(x=>x.id===id);if(!task)return;const previous=task.done;task.done=done;
+      if(done&&task.repeat!=='none'){
+        const copy={...task,id:crypto.randomUUID(),done:false,createdAt:new Date().toISOString(),eventAt:task.eventAt?nextOccurrence(task.eventAt,task.repeat):'',notifiedFor:'',snoozeUntil:'',subtasks:task.subtasks.map(s=>({...s,id:crypto.randomUUID(),done:false}))};
+        state.tasks.push(copy);
+      }
+      persist();rememberUndo(done?'Task completed':'Task reopened',()=>{task.done=previous;if(done&&task.repeat!=='none'){const i=state.tasks.findIndex(x=>x.id!==task.id&&x.title===task.title&&!x.done&&x.createdAt===new Date().toISOString());if(i>=0)state.tasks.splice(i,1)}persist()});
+    }
+    function safeText(value){return String(value||'').trim()}
+    function collectForm(prefix){
+      const eventAt=fromLocalInput($('#'+prefix+'-event').value);
+      return {title:safeText($('#'+prefix+'-title').value),eventAt,reminderOffset:Number($('#'+prefix+'-offset').value||0),repeat:$('#'+prefix+'-repeat').value,priority:$('#'+prefix+'-priority').value,category:safeText($('#'+prefix+'-category').value),tags:safeText($('#'+prefix+'-tags').value).split(',').map(x=>x.trim()).filter(Boolean),notes:safeText($('#'+prefix+'-notes').value),subtasks:safeText($('#'+prefix+'-subtasks').value).split('\n').map(x=>x.trim()).filter(Boolean).map(text=>({id:crypto.randomUUID(),text,done:false}))};
+    }
+    function taskMatches(task){
+      if(showArchived!==task.archived)return false;
+      if(filter==='active'&&task.done)return false;if(filter==='completed'&&!task.done)return false;
+      const query=$('#search').value.trim().toLowerCase();
+      if(query&&!([task.title,task.category,task.notes,...task.tags,...task.subtasks.map(s=>s.text)].join(' ').toLowerCase().includes(query)))return false;
+      const category=$('#category-filter').value;if(category&&task.category!==category)return false;
+      return true;
+    }
+    function orderedTasks(items){
+      const mode=$('#sort').value,priority={high:0,medium:1,low:2};
+      return [...items].sort((a,b)=>{
+        if(mode==='priority')return priority[a.priority]-priority[b.priority]||a.title.localeCompare(b.title);
+        if(mode==='created')return new Date(b.createdAt)-new Date(a.createdAt);
+        if(mode==='title')return a.title.localeCompare(b.title);
+        return (a.eventAt?new Date(a.eventAt).getTime():Infinity)-(b.eventAt?new Date(b.eventAt).getTime():Infinity)||a.title.localeCompare(b.title);
+      });
+    }
+    function taskCard(task){
+      const li=html('li','task'+(task.done?' done':''));
+      const check=html('input','task-check');check.type='checkbox';check.checked=task.done;check.setAttribute('aria-label',(task.done?'Reopen ':'Complete ')+task.title);check.addEventListener('change',()=>completeTask(task.id,check.checked));
+      const main=html('div','task-main'),title=html('span','task-title',task.title);main.append(title);
+      const meta=html('div','task-meta');
+      if(task.eventAt)meta.append(html('span','badge',new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(task.eventAt))+' · '+Intl.DateTimeFormat().resolvedOptions().timeZone));
+      if(task.priority)meta.append(html('span','badge priority-'+task.priority,task.priority+' priority'));
+      if(task.repeat!=='none')meta.append(html('span','badge','↻ '+task.repeat));
+      if(task.category)meta.append(html('span','badge',task.category));
+      task.tags.forEach(tag=>meta.append(html('span','badge','#'+tag)));
+      if(task.archived)meta.append(html('span','badge','Archived'));
+      if(meta.childNodes.length)main.append(meta);
+      if(task.notes)main.append(html('p','task-notes',task.notes));
+      if(task.subtasks.length){
+        const sub=html('ul','subtasks');
+        task.subtasks.forEach(item=>{const row=html('li'),box=html('input','');box.type='checkbox';box.checked=item.done;box.setAttribute('aria-label','Complete subtask '+item.text);box.addEventListener('change',()=>{item.done=box.checked;persist()});const label=html('span',item.done?'done':'',item.text);row.append(box,label);sub.append(row)});
+        main.append(sub);main.append(html('span','helper',task.subtasks.filter(s=>s.done).length+' of '+task.subtasks.length+' subtasks complete'));
+      }
+      const actions=html('div','task-actions'),edit=html('button','','Edit');edit.type='button';edit.addEventListener('click',()=>openEditor(task));
+      const archive=html('button','',task.archived?'Restore':'Archive');archive.type='button';archive.addEventListener('click',()=>{const old=task.archived;task.archived=!old;persist();rememberUndo(task.archived?'Task archived':'Task restored',()=>{task.archived=old;persist()})});
+      const remove=html('button','delete','Delete');remove.type='button';remove.addEventListener('click',()=>deleteTask(task.id));
+      actions.append(edit,archive,remove);li.append(check,main,actions);return li;
+    }
+    function visibleTasks(){return orderedTasks(state.tasks.filter(taskMatches))}
+    function renderCategories(){
+      const select=$('#category-filter'),previous=select.value,categories=[...new Set(state.tasks.map(x=>x.category).filter(Boolean))].sort();
+      select.replaceChildren(new Option('All categories',''),...categories.map(x=>new Option(x,x)));if(categories.includes(previous))select.value=previous;
+    }
+    function renderCalendar(){
+      const grid=$('#calendar-grid');grid.replaceChildren();const year=monthCursor.getFullYear(),month=monthCursor.getMonth();
+      $('#month-label').textContent=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(monthCursor);
+      ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(x=>grid.append(html('div','weekday',x)));
+      const first=new Date(year,month,1),start=new Date(year,month,1-first.getDay()),today=localDayKey(new Date());
+      for(let i=0;i<42;i++){
+        const day=new Date(start);day.setDate(start.getDate()+i);const key=localDayKey(day),button=html('button','day-cell'+(day.getMonth()!==month?' outside':'')+(key===selectedDay?' selected':''),String(day.getDate()));button.type='button';button.setAttribute('aria-label',new Intl.DateTimeFormat(undefined,{dateStyle:'full'}).format(day));
+        if(key===today)button.style.fontWeight='800';
+        const matches=state.tasks.filter(t=>!t.archived&&t.eventAt&&localDayKey(new Date(t.eventAt))===key);if(matches.length)button.append(html('span','day-dot',''));
+        button.addEventListener('click',()=>{selectedDay=key;renderCalendar()});grid.append(button);
+      }
+      const pretty=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date(selectedDay+'T12:00:00'));
+      $('#selected-day-title').textContent=pretty;
+      const dayList=$('#day-list');dayList.replaceChildren();const tasks=orderedTasks(state.tasks.filter(t=>!t.archived&&t.eventAt&&localDayKey(new Date(t.eventAt))===selectedDay));
+      if(!tasks.length)dayList.append(html('li','empty','No events on this day.'));else tasks.forEach(t=>dayList.append(taskCard(t)));
     }
     function render(){
-      list.replaceChildren();
-      const done=items.filter(x=>x.done).length;
-      count.textContent=items.length+' '+(items.length===1?'task':'tasks');
-      progress.textContent=done+' / '+items.length;
-      clearButton.hidden=done===0;
-      document.querySelectorAll('.filter').forEach(button=>{
-        const selected=button.dataset.filter===activeFilter;
-        button.classList.toggle('active',selected);
-        button.setAttribute('aria-pressed',String(selected));
-      });
-      const visibleItems=items.filter(item=>activeFilter==='all'||(activeFilter==='active'&&!item.done)||(activeFilter==='completed'&&item.done));
-      if(!visibleItems.length){
-        const empty=document.createElement('li');empty.className='empty';
-        empty.textContent=items.length===0?'Nothing on the list yet. Add one small thing to begin.':activeFilter==='active'?'No active tasks. You’re all caught up.':activeFilter==='completed'?'No completed tasks yet.':'No tasks to show.';
-        list.append(empty);return;
-      }
-      visibleItems.forEach(item=>{
-        const li=document.createElement('li');li.className='task'+(item.done?' done':'');
-        const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=item.done;checkbox.id='task-'+item.id;checkbox.setAttribute('aria-label','Mark task complete');checkbox.addEventListener('change',()=>{item.done=checkbox.checked;save()});
-        li.append(checkbox);
-        if(editingId===item.id){
-          const stack=document.createElement('div');stack.className='edit-stack';
-          const input=document.createElement('input');input.className='edit-input';input.value=item.text;input.maxLength=120;input.setAttribute('aria-label','Edit task');input.required=true;
-          const reminderInput=document.createElement('input');reminderInput.className='edit-reminder';reminderInput.type='datetime-local';reminderInput.value=toLocalInputValue(item.remindAt);reminderInput.setAttribute('aria-label','Reminder date and time');
-          stack.append(input,reminderInput);
-          const actions=document.createElement('div');actions.className='task-actions';
-          const saveButton=document.createElement('button');saveButton.type='button';saveButton.className='save-edit';saveButton.textContent='Save';
-          const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.textContent='Cancel';
-          const commit=async()=>{const value=input.value.trim();if(!value){input.setCustomValidity('Enter a task name.');input.reportValidity();return}const nextReminder=reminderInput.value?new Date(reminderInput.value).toISOString():'';if(nextReminder!==item.remindAt)item.notified=false;item.text=value;item.remindAt=nextReminder;if(nextReminder)await ensureNotifications();editingId=null;save();checkReminders()};
-          saveButton.addEventListener('click',commit);
-          cancelButton.addEventListener('click',()=>{editingId=null;render()});
-          input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();commit()}if(event.key==='Escape'){editingId=null;render()}});
-          input.addEventListener('input',()=>input.setCustomValidity(''));
-          actions.append(saveButton,cancelButton);li.append(stack,actions);
-          list.append(li);input.focus();input.select();return;
-        }
-        const main=document.createElement('div');main.className='task-main';
-        const label=document.createElement('label');label.htmlFor=checkbox.id;label.textContent=item.text;main.append(label);
-        if(item.remindAt){const reminder=document.createElement('span');reminder.className='reminder-meta';reminder.textContent='Reminder · '+new Date(item.remindAt).toLocaleString();main.append(reminder)}
-        const actions=document.createElement('div');actions.className='task-actions';
-        const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+item.text);edit.addEventListener('click',()=>{editingId=item.id;render()});
-        const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.setAttribute('aria-label','Delete '+item.text);remove.addEventListener('click',()=>{items=items.filter(x=>x.id!==item.id);save()});
-        actions.append(edit,remove);li.append(main,actions);list.append(li);
-      });
+      renderCategories();
+      const active=state.tasks.filter(t=>!t.done&&!t.archived).length,completed=state.tasks.filter(t=>t.done&&!t.archived).length;
+      $('#count').textContent=active+' active · '+completed+' completed';
+      $('#progress-number').textContent=completed+' / '+(active+completed);
+      $('#progress-bar').style.width=(active+completed?Math.round(completed/(active+completed)*100):0)+'%';
+      const upcoming=state.tasks.filter(t=>!t.done&&!t.archived&&t.eventAt&&new Date(t.eventAt)>new Date()).sort((a,b)=>new Date(a.eventAt)-new Date(b.eventAt))[0];
+      $('#next-event').textContent=upcoming?upcoming.title+' · '+new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(upcoming.eventAt)):'No upcoming events yet.';
+      $('#clear-completed').hidden=completed===0;
+      $('#archive-toggle').classList.toggle('active',showArchived);$('#archive-toggle').setAttribute('aria-pressed',String(showArchived));
+      const listHeading=showArchived?'Archived items':filter==='completed'?'Completed tasks':filter==='active'?'Active tasks':'Today’s list';$('#list-heading').textContent=listHeading;
+      document.querySelectorAll('[data-filter]').forEach(button=>{const on=button.dataset.filter===filter;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on))});
+      const filtered=visibleTasks();taskList.replaceChildren();
+      if(view==='list'){
+        $('#calendar').classList.remove('visible');taskList.classList.remove('hidden');
+        if(!filtered.length)taskList.append(html('li','empty',showArchived?'No archived items.':filter==='completed'?'No completed tasks yet.':'Nothing matches. Add one small thing to begin.'));
+        else filtered.forEach(task=>taskList.append(taskCard(task)));
+      }else{taskList.classList.add('hidden');$('#calendar').classList.add('visible');renderCalendar()}
     }
-    document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{activeFilter=button.dataset.filter;editingId=null;render()}));
-    clearButton.addEventListener('click',()=>{items=items.filter(item=>!item.done);editingId=null;save()});
-    document.querySelector('#form').addEventListener('submit',async e=>{e.preventDefault();const input=document.querySelector('#new-task'),reminder=document.querySelector('#task-reminder'),text=input.value.trim();if(!text)return;const remindAt=reminder.value?new Date(reminder.value).toISOString():'';if(remindAt)await ensureNotifications();items.push({id:crypto.randomUUID(),text,done:false,remindAt,notified:false});input.value='';reminder.value='';save();input.focus();checkReminders()});
+    function openEditor(task){
+      $('#edit-id').value=task.id;$('#edit-title').value=task.title;$('#edit-event').value=toLocalInput(task.eventAt);$('#edit-offset').value=String(task.reminderOffset);$('#edit-repeat').value=task.repeat;$('#edit-priority').value=task.priority;$('#edit-category').value=task.category;$('#edit-tags').value=task.tags.join(', ');$('#edit-notes').value=task.notes;$('#edit-subtasks').value=task.subtasks.map(s=>s.text).join('\n');$('#edit-dialog').showModal();$('#edit-title').focus();
+    }
+    function parseSubtasks(text,previous=[]){return safeText(text).split('\n').map(x=>x.trim()).filter(Boolean).map(value=>{const old=previous.find(x=>x.text===value);return {id:old?.id||crypto.randomUUID(),text:value,done:old?.done||false}})}
+    function deleteTask(id){
+      const index=state.tasks.findIndex(x=>x.id===id);if(index<0)return;const [task]=state.tasks.splice(index,1);persist();
+      rememberUndo('Task deleted: '+task.title,()=>{state.tasks.splice(Math.min(index,state.tasks.length),0,task);persist()});
+    }
+    function clearCompleted(){
+      const removed=state.tasks.filter(t=>t.done&&!t.archived);if(!removed.length)return;
+      if(!confirm('Clear all completed tasks? You can undo this right after.'))return;
+      state.tasks=state.tasks.filter(t=>!t.done||t.archived);persist();
+      rememberUndo(removed.length+' completed task(s) cleared',()=>{state.tasks.push(...removed);persist()});
+    }
+    function formatEventSummary(){
+      const items=state.tasks.filter(t=>!t.archived).sort((a,b)=>(a.eventAt||'').localeCompare(b.eventAt||''));
+      return items.map(t=>(t.done?'✓ ':'• ')+t.title+(t.eventAt?' — '+new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.eventAt)):'')+(t.category?' ['+t.category+']':'')).join('\n')||'No tasks yet.';
+    }
+    $('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(new Date());
+    $('#timezone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone||'Local time';
+    const savedTheme=localStorage.getItem('daymark-theme')||'violet';document.body.dataset.theme=savedTheme;$('#theme-select').value=savedTheme;
+    const dark=localStorage.getItem('daymark-dark')==='true';document.body.classList.toggle('dark',dark);$('#dark-toggle').textContent=dark?'Light mode':'Dark mode';$('#dark-toggle').setAttribute('aria-pressed',String(dark));
+    $('#theme-select').addEventListener('change',()=>{document.body.dataset.theme=$('#theme-select').value;localStorage.setItem('daymark-theme',$('#theme-select').value)});
+    $('#dark-toggle').addEventListener('click',()=>{const on=document.body.classList.toggle('dark');localStorage.setItem('daymark-dark',String(on));$('#dark-toggle').textContent=on?'Light mode':'Dark mode';$('#dark-toggle').setAttribute('aria-pressed',String(on))});
+    document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{filter=button.dataset.filter;showArchived=false;render()}));
+    $('#archive-toggle').addEventListener('click',()=>{showArchived=!showArchived;filter='all';render()});
+    $('#search').addEventListener('input',render);$('#sort').addEventListener('change',render);$('#category-filter').addEventListener('change',render);
+    document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===button));render()}));
+    $('#month-prev').addEventListener('click',()=>{monthCursor.setMonth(monthCursor.getMonth()-1);renderCalendar()});$('#month-next').addEventListener('click',()=>{monthCursor.setMonth(monthCursor.getMonth()+1);renderCalendar()});
+    $('#task-form').addEventListener('submit',async event=>{
+      event.preventDefault();const data=collectForm('new'),now=new Date().toISOString();if(data.eventAt)await requestNotificationPermission();
+      const task={...data,id:crypto.randomUUID(),done:false,createdAt:now,notifiedFor:'',snoozeUntil:'',archived:false};
+      state.tasks.unshift(task);event.target.reset();$('#new-title').focus();persist();
+    });
+    $('#edit-form').addEventListener('submit',async event=>{
+      event.preventDefault();const task=state.tasks.find(x=>x.id===$('#edit-id').value);if(!task)return;
+      const data=collectForm('edit');if(data.eventAt)await requestNotificationPermission();
+      Object.assign(task,data,{notifiedFor:'',snoozeUntil:''});$('#edit-dialog').close();persist();
+    });
+    $('#dialog-close').addEventListener('click',()=>$('#edit-dialog').close());$('#dialog-cancel').addEventListener('click',()=>$('#edit-dialog').close());
+    $('#clear-completed').addEventListener('click',clearCompleted);
+    $('#export-btn').addEventListener('click',()=>{
+      const data={app:'Daymark',version:VERSION,exportedAt:new Date().toISOString(),tasks:state.tasks};
+      const link=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));link.href=url;link.download='daymark-backup-'+localDayKey(new Date())+'.json';link.click();URL.revokeObjectURL(url);
+    });
+    $('#import-file').addEventListener('change',async event=>{
+      const file=event.target.files?.[0];if(!file)return;
+      try{const parsed=JSON.parse(await file.text()),incoming=Array.isArray(parsed)?parsed:parsed.tasks;if(!Array.isArray(incoming))throw new Error('This file does not contain a Daymark task list.');
+        if(!confirm('Import '+incoming.length+' items and replace the current list? Export a backup first if you want to keep the current list.'))return;
+        state.tasks=incoming.map((t,i)=>({...t,id:t.id||crypto.randomUUID(),title:String(t.title||t.text||'Imported task'),createdAt:t.createdAt||new Date().toISOString(),subtasks:Array.isArray(t.subtasks)?t.subtasks.map((s,j)=>typeof s==='string'?{id:'import-'+j,text:s,done:false}:s):[],tags:Array.isArray(t.tags)?t.tags:[]}));persist();toast('Backup imported',incoming.length+' items restored.');
+      }catch(error){toast('Could not import backup',error.message||'Check that this is a Daymark JSON backup.')}
+      finally{event.target.value=''}
+    });
+    $('#share-btn').addEventListener('click',async()=>{
+      const text=formatEventSummary();
+      try{if(navigator.share)await navigator.share({title:'My Daymark list',text});else{await navigator.clipboard.writeText(text);toast('List copied','Paste it into a message to share.')}}catch(error){if(error.name!=='AbortError')toast('Sharing unavailable','Use Export backup to share a copy.')}
+    });
+    $('#install-btn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('#install-btn').classList.add('hidden')});
+    window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;$('#install-btn').classList.remove('hidden')});
+    window.addEventListener('keydown',event=>{
+      const tag=document.activeElement?.tagName?.toLowerCase();if(event.key==='/'&&!['input','textarea','select'].includes(tag)){event.preventDefault();$('#search').focus()}
+      if(event.key.toLowerCase()==='n'&&!['input','textarea','select'].includes(tag)){event.preventDefault();$('#new-title').focus()}
+      if(event.key==='Escape'&&document.activeElement===$('#search')){$('#search').value='';render()}
+    });
+    if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
     render();checkReminders();setInterval(checkReminders,15000);
+  })();
   </script>
 </body>
 </html>
