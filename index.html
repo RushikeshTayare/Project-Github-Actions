@@ -73,7 +73,7 @@
             <label class="wide">Notes<textarea id="new-notes" maxlength="500" placeholder="Optional details"></textarea></label>
             <label class="wide">Subtasks<textarea id="new-subtasks" maxlength="500" placeholder="One subtask per line"></textarea></label>
           </div>
-          <p class="helper" id="reminder-help">Choose an event time to set a reminder. Allow notifications when your browser asks.</p>
+          <p class="helper" id="reminder-help">Reminders run while Daymark is open. Allow notifications for visible alerts; alarms do not run after the browser closes.</p>
         </form>
         <div class="list-tools"><div class="filters" role="group" aria-label="Filter tasks">
           <button class="filter active" type="button" data-filter="all" aria-pressed="true">All</button><button class="filter" type="button" data-filter="active" aria-pressed="false">Active</button><button class="filter" type="button" data-filter="completed" aria-pressed="false">Completed</button>
@@ -112,16 +112,25 @@
     const $=selector=>document.querySelector(selector);
     const taskList=$('#task-list'), toastStack=$('#toast-stack');
     let state=loadState(), filter='all', showArchived=false, view='list', monthCursor=new Date(), selectedDay=localDayKey(new Date()), lastUndo=null, installPrompt=null;
+    function normalizedDate(value){if(typeof value!=='string'||!value)return '';const date=new Date(value);return Number.isFinite(date.getTime())?date.toISOString():''}
+    function normalizeTask(task,index){
+      const t=task&&typeof task==='object'&&!Array.isArray(task)?task:{};
+      const rawTags=Array.isArray(t.tags)?t.tags:(typeof t.tags==='string'?t.tags.split(','):[]);
+      const rawSubtasks=Array.isArray(t.subtasks)?t.subtasks:[];
+      const allowedOffsets=[0,5,15,60,1440],offset=Number(t.reminderOffset);
+      return {
+        id:String(t.id||'task-'+index).slice(0,120),title:safeText(t.title||t.text||'Untitled task').slice(0,160)||'Untitled task',done:Boolean(t.done),
+        createdAt:normalizedDate(t.createdAt)||new Date().toISOString(),eventAt:normalizedDate(t.eventAt||t.dueAt||t.remindAt),
+        reminderOffset:allowedOffsets.includes(offset)?offset:0,notifiedFor:normalizedDate(t.notifiedFor),snoozeUntil:normalizedDate(t.snoozeUntil),
+        repeat:['daily','weekdays','weekly','monthly'].includes(t.repeat)?t.repeat:'none',priority:['high','medium','low'].includes(t.priority)?t.priority:'medium',
+        category:safeText(t.category).slice(0,40),tags:rawTags.slice(0,30).map(x=>safeText(x).slice(0,40)).filter(Boolean),
+        notes:safeText(t.notes).slice(0,500),subtasks:rawSubtasks.slice(0,50).map((sub,i)=>typeof sub==='string'?{id:'sub-'+i,text:safeText(sub).slice(0,160),done:false}:{id:String(sub?.id||'sub-'+i).slice(0,120),text:safeText(sub?.text).slice(0,160),done:Boolean(sub?.done)}).filter(x=>x.text),
+        archived:Boolean(t.archived)
+      };
+    }
     function loadState(){
-      let saved=[];try{const parsed=JSON.parse(localStorage.getItem(KEY)||'[]');saved=Array.isArray(parsed)?parsed:(parsed.tasks||[])}catch{}
-      return {tasks:saved.map((task,index)=>({
-        id:String(task.id||'task-'+index),title:String(task.title||task.text||'Untitled task'),done:Boolean(task.done),createdAt:task.createdAt||new Date().toISOString(),
-        eventAt:task.eventAt||task.dueAt||task.remindAt||'',reminderOffset:Number.isFinite(Number(task.reminderOffset))?Number(task.reminderOffset):0,
-        notifiedFor:task.notifiedFor||((task.notified&&task.remindAt)?task.remindAt:''),snoozeUntil:task.snoozeUntil||'',repeat:['daily','weekdays','weekly','monthly'].includes(task.repeat)?task.repeat:'none',
-        priority:['high','medium','low'].includes(task.priority)?task.priority:'medium',category:String(task.category||''),tags:Array.isArray(task.tags)?task.tags:(typeof task.tags==='string'?task.tags.split(',').map(x=>x.trim()).filter(Boolean):[]),
-        notes:String(task.notes||''),subtasks:Array.isArray(task.subtasks)?task.subtasks.map((sub,i)=>typeof sub==='string'?{id:'sub-'+i,text:sub,done:false}:{id:sub.id||'sub-'+i,text:String(sub.text||''),done:Boolean(sub.done)}):[],
-        archived:Boolean(task.archived)
-      }))};
+      let saved=[];try{const parsed=JSON.parse(localStorage.getItem(KEY)||'[]');saved=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.tasks)?parsed.tasks:[])}catch{}
+      return {tasks:saved.slice(0,500).map(normalizeTask)};
     }
     function persist(){localStorage.setItem(KEY,JSON.stringify({version:VERSION,tasks:state.tasks}));render()}
     function localDayKey(date){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')}
@@ -140,15 +149,17 @@
       box.dataset.kind='undo';
     }
     function requestNotificationPermission(){
-      if(!('Notification' in window)){$('#reminder-help').textContent='This browser does not support desktop notifications.';return Promise.resolve(false)}
-      if(Notification.permission==='granted')return Promise.resolve(true);
-      if(Notification.permission==='denied'){$('#reminder-help').textContent='Notifications are blocked for this site. Change the permission in your browser settings.';return Promise.resolve(false)}
-      return Notification.requestPermission().then(permission=>{const ok=permission==='granted';$('#reminder-help').textContent=ok?'Browser reminders enabled. Keep this page open at the reminder time.':'Notifications were not allowed. You can still see reminders while using Daymark.';return ok});
+      if(!('Notification' in window)){$('#reminder-help').textContent='This browser does not support notifications. In-page reminders work while Daymark is open.';return Promise.resolve(false)}
+      if(Notification.permission==='granted'){$('#reminder-help').textContent='Notifications are enabled. Keep Daymark open for reminders.';return Promise.resolve(true)}
+      if(Notification.permission==='denied'){$('#reminder-help').textContent='Notifications are blocked. In-page reminders still work while Daymark is open; change permission in browser settings for alerts.';return Promise.resolve(false)}
+      return Notification.requestPermission().then(permission=>{const ok=permission==='granted';$('#reminder-help').textContent=ok?'Notifications are enabled. Keep Daymark open for reminders.':'Notifications were not allowed. In-page reminders work while Daymark is open.';return ok});
     }
     function fireReminder(task){
       const message=task.title+(task.category?' · '+task.category:'');
       if('Notification' in window&&Notification.permission==='granted'){
-        try{const n=new Notification('Daymark reminder',{body:message,tag:'daymark-'+task.id,icon:'./icon.svg'});n.onclick=()=>{window.focus();n.close()}}catch{}
+        const options={body:message,tag:'daymark-'+task.id,icon:'./icon.svg'};
+        if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(registration=>registration.showNotification('Daymark reminder',options)).catch(()=>{});
+        else{try{const n=new Notification('Daymark reminder',options);n.onclick=()=>{window.focus();n.close()}}catch{}}
       }
       const snoozes=[5,10,30].map(minutes=>({label:'Snooze '+minutes+'m',run:()=>snoozeTask(task.id,minutes)}));
       toast('It’s time',message,[...snoozes,{label:'Done',run:()=>completeTask(task.id,true)}],0);
@@ -260,7 +271,7 @@
       $('#progress-bar').style.width=(active+completed?Math.round(completed/(active+completed)*100):0)+'%';
       const upcoming=state.tasks.filter(t=>!t.done&&!t.archived&&t.eventAt&&new Date(t.eventAt)>new Date()).sort((a,b)=>new Date(a.eventAt)-new Date(b.eventAt))[0];
       $('#next-event').textContent=upcoming?upcoming.title+' · '+new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(upcoming.eventAt)):'No upcoming events yet.';
-      $('#reminder-status').textContent=!('Notification' in window)?'In-page reminders work while Daymark is open.':Notification.permission==='granted'?'Browser notifications are enabled.':'Allow browser notifications when you add an event.';
+      $('#reminder-status').textContent=!('Notification' in window)?'Reminders run only while this page is open; this browser does not support notifications.':Notification.permission==='granted'?'Notifications enabled. Keep Daymark open; alarms do not run after the browser closes.':'Reminders run while this page is open. Allow notifications for visible alerts.';
       $('#clear-completed').hidden=completed===0;
       $('#archive-toggle').classList.toggle('active',showArchived);$('#archive-toggle').setAttribute('aria-pressed',String(showArchived));
       const listHeading=showArchived?'Archived items':filter==='completed'?'Completed tasks':filter==='active'?'Active tasks':'Today’s list';$('#list-heading').textContent=listHeading;
@@ -319,9 +330,10 @@
     });
     $('#import-file').addEventListener('change',async event=>{
       const file=event.target.files?.[0];if(!file)return;
-      try{const parsed=JSON.parse(await file.text()),incoming=Array.isArray(parsed)?parsed:parsed.tasks;if(!Array.isArray(incoming))throw new Error('This file does not contain a Daymark task list.');
-        if(!confirm('Import '+incoming.length+' items and replace the current list? Export a backup first if you want to keep the current list.'))return;
-        state.tasks=incoming.map((t,i)=>({id:t.id||crypto.randomUUID(),title:String(t.title||t.text||'Imported task'),done:Boolean(t.done),createdAt:t.createdAt||new Date().toISOString(),eventAt:t.eventAt||t.dueAt||t.remindAt||'',reminderOffset:Number(t.reminderOffset||0),notifiedFor:t.notifiedFor||'',snoozeUntil:t.snoozeUntil||'',repeat:['daily','weekdays','weekly','monthly'].includes(t.repeat)?t.repeat:'none',priority:['high','medium','low'].includes(t.priority)?t.priority:'medium',category:String(t.category||''),tags:Array.isArray(t.tags)?t.tags:(typeof t.tags==='string'?t.tags.split(',').map(x=>x.trim()).filter(Boolean):[]),notes:String(t.notes||''),subtasks:Array.isArray(t.subtasks)?t.subtasks.map((s,j)=>typeof s==='string'?{id:'import-'+j,text:s,done:false}:s):[],archived:Boolean(t.archived)}));persist();toast('Backup imported',incoming.length+' items restored.');
+      try{if(file.size>2*1024*1024)throw new Error('Backup is too large (maximum 2 MB).');const parsed=JSON.parse(await file.text()),incoming=Array.isArray(parsed)?parsed:parsed?.tasks;if(!Array.isArray(incoming))throw new Error('This file does not contain a Daymark task list.');
+        const rows=incoming.slice(0,500).map(normalizeTask);
+        if(!confirm('Import '+rows.length+' items and replace the current list? Export a backup first if you want to keep the current list.'))return;
+        state.tasks=rows;persist();toast('Backup imported',rows.length+' items restored. Invalid dates were ignored.');
       }catch(error){toast('Could not import backup',error.message||'Check that this is a Daymark JSON backup.')}
       finally{event.target.value=''}
     });
