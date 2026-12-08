@@ -1,27 +1,135 @@
 # Daymark
 
-A lightweight daily planner for tasks, events, calendars, and reminders.
+Daymark is a lightweight daily planner for tasks, events, and reminders. It is a static, installable web app designed to run on GitHub Pages or in an Nginx Docker container.
+
+**Live site:** [rushikeshtayare.github.io/Project-Github-Actions](https://rushikeshtayare.github.io/Project-Github-Actions/)
+
+## Contents
+
+- [Features](#features)
+- [Architecture](#architecture)
+- [Data and reminder behavior](#data-and-reminder-behavior)
+- [Run locally with Docker](#run-locally-with-docker)
+- [GitHub Actions workflow](#github-actions-workflow)
+- [Deployment](#deployment)
+- [Repository layout](#repository-layout)
+- [Security and privacy](#security-and-privacy)
+- [Troubleshooting](#troubleshooting)
 
 ## Features
 
-- Create tasks and timed events with priorities, categories, tags, notes, and subtasks
-- Calendar view, recurring events, snooze, and browser notifications
-- Search, filter, archive, undo, and export/import JSON backups
-- Installable offline shell for GitHub Pages
+- Create tasks and timed events with priority, category, tags, notes, and subtasks
+- Set event reminders and recurring schedules
+- Complete, edit, archive, delete, and undo task changes
+- Browse tasks in list or monthly calendar view
+- Search, filter, and sort tasks
+- Snooze reminders and mark tasks done from a reminder
+- Export and import JSON backups
+- Choose a color theme and dark mode
+- Install the app and load its cached shell offline
 
-## Reminders and data
+## Architecture
 
-Daymark stores tasks in the current browser. Reminders are checked while the app page is open; notification permission lets the browser show an alert. The app cannot reliably send alarms after the browser is closed because GitHub Pages is static and has no scheduled server or push subscription backend. Export a backup to move tasks to another browser or device.
+Daymark uses plain HTML, CSS, and JavaScript. It has no framework build step, API server, user accounts, or database.
 
-## Run with Docker
+```mermaid
+flowchart LR
+  User[User's browser] -->|HTTPS| Pages[GitHub Pages]
+  Pages -->|Static files from app/| Web[Daymark HTML, CSS, JavaScript]
+  Web --> Store[(Browser localStorage)]
+  Web --> SW[Service worker]
+  SW --> Cache[(Offline app shell cache)]
+
+  Push[Push event] -. "handler exists; no subscription backend configured" .-> SW
+
+  Push[Repository change] --> Actions[GitHub Actions]
+  Actions --> Docker[Build and inspect Docker image]
+  Actions --> Artifact[Upload app/ as Pages artifact]
+  Artifact --> Deploy[Deploy to GitHub Pages]
+```
+
+The GitHub Actions Docker build and Pages deployment are separate jobs. The Pages deployment publishes the static files in `app/`; it does not run the Docker image. The Docker image packages the same app in Nginx for local use. The workflow builds the image for validation but does not publish it to a container registry.
+
+## Data and reminder behavior
+
+- Tasks, theme, and display preferences are saved in the current browser's local storage. They are not uploaded to a server and do not automatically sync to other browsers or devices.
+- Use **Export backup** to save a JSON copy, then **Import backup** in another browser. Imports are size-limited and normalized before saving.
+- The app checks for due reminders while its page is open. Grant notification permission to allow the browser to show notification alerts.
+- Closing the browser or app stops reminder checks. The service worker contains a push-event handler, but this repository does not configure push subscriptions, a notification server, or scheduled backend jobs; background alarms are therefore not available.
+- The service worker caches the app shell for offline loading. Browser support and first-time network access affect offline installation and availability.
+
+## Run locally with Docker
+
+Requirements: [Docker](https://docs.docker.com/get-docker/) installed and running.
+
+From the repository root:
 
 ```sh
 docker build -t daymark-web .
 docker run --rm -p 8080:80 daymark-web
 ```
 
-Open http://localhost:8080.
+Open [http://localhost:8080](http://localhost:8080). Press `Ctrl+C` to stop the container. The container serves the files from `app/` with Nginx on port 80; port 8080 is the local host port in this example.
+
+## GitHub Actions workflow
+
+The workflow is [`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml), named **Build and deploy web app**.
+
+### Triggers
+
+- Push to `main`: build the Docker image and deploy to GitHub Pages.
+- Pull request targeting `main`: build the Docker image; Pages deployment is skipped.
+- Manual run using **Actions → Build and deploy web app → Run workflow**: build and deploy.
+
+### Jobs
+
+1. **Build Docker image** checks out the repo, builds `daymark-web:<commit-sha>`, and confirms the image exists.
+2. **Deploy GitHub Pages** configures Pages, uploads `app/` as the artifact, and deploys it. It runs for pushes and manual runs, not pull requests.
+
+The two jobs run independently. The workflow grants only `contents: read` by default. The Pages job additionally receives `pages: write` and `id-token: write`, which Pages deployment requires. A concurrency group prevents overlapping Pages deployments.
 
 ## Deployment
 
-GitHub Actions builds the Docker image and publishes the `app/` folder to GitHub Pages on pushes to `main`.
+The public site is:
+
+[https://rushikeshtayare.github.io/Project-Github-Actions/](https://rushikeshtayare.github.io/Project-Github-Actions/)
+
+To publish a change, merge or push it to `main`. Then open the repository's **Actions** tab and confirm **Build and deploy web app** completes successfully. The deploy job publishes the contents of `app/` to the configured GitHub Pages site.
+
+If Pages has not been enabled for the repository yet, the workflow attempts to enable and configure it. Check **Settings → Pages** and the **github-pages** environment if deployment permissions or setup need attention.
+
+## Repository layout
+
+```text
+.
+├── .github/
+│   └── workflows/
+│       └── pipeline.yml       # Docker build and GitHub Pages deployment
+├── app/
+│   ├── index.html             # App markup, styles, and browser-side logic
+│   ├── manifest.webmanifest   # Installable web app metadata
+│   ├── sw.js                  # Offline cache and notification event handlers
+│   └── icon.svg               # App icon
+├── Dockerfile                 # Nginx container for the static app
+├── README.md
+└── index.html, manifest...,   # Root-level copies kept in sync for root hosting
+    sw.js, icon.svg
+```
+
+The deployment workflow uses `app/` as the canonical published directory. Keep the root-level copies synchronized when changing app files if you use a GitHub Pages configuration that serves from the repository root.
+
+## Security and privacy
+
+- The app has no sign-in flow, backend, third-party analytics, or remote task storage.
+- Task data stays in browser local storage unless you export and share a backup.
+- Imported task values are normalized and displayed as text, not interpreted as HTML.
+- GitHub Actions uses read-only repository access by default; Pages write access is limited to the deploy job.
+- Do not put passwords, API keys, or other secrets in task fields or backup files.
+
+## Troubleshooting
+
+- **The site still shows an older version:** confirm the latest Actions run succeeded, then reload the page. If it was previously installed, close and reopen it so the updated service worker can take control.
+- **No notification appears:** check site notification permission, keep Daymark open until the reminder time, and confirm the event time and reminder offset. Background alarms do not work after closing the browser.
+- **Tasks are missing on another device:** data is browser-local. Import an exported JSON backup on the other device.
+- **Docker cannot bind port 8080:** choose another available host port, for example `-p 8081:80`, then open `http://localhost:8081`.
+- **Pages deployment fails:** inspect the failed job in the **Actions** tab and check Pages configuration and the `github-pages` environment permissions.
