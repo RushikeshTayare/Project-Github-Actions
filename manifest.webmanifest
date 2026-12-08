@@ -1,18 +1,11 @@
 {
-  "name": "Daymark — Daily Planner",
-  "short_name": "Daymark",
-  "description": "A calm planner for tasks, events, and reminders.",
+  "name": "Reelvote — Movie Night Planner",
+  "short_name": "Reelvote",
+  "description": "Suggest movies, vote together, and pick tonight’s movie.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f6fc",
-  "theme_color": "#6554d9",
-  "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "background_color": "#11111a",
+  "theme_color": "#151520",
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
