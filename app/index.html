@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ee">
+  <title>Daymark — a little more focused</title>
+  <style>
+    :root{color-scheme:light;--ink:#20251f;--muted:#72776f;--line:#e7e7df;--green:#315f49;--pale:#e8f0e9;--paper:#fff}
+    *{box-sizing:border-box}body{margin:0;background:#f5f3ee;color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .shell{width:min(960px,calc(100% - 36px));margin:0 auto;padding:54px 0 72px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:74px}
+    .brand{font-weight:750;letter-spacing:-.04em;font-size:21px}.brand span{color:var(--green)}.date{font-size:13px;color:var(--muted)}
+    .intro{max-width:610px;margin:0 0 35px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.15em;color:var(--green);font-weight:700}
+    h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-.04em;line-height:1.05;font-size:clamp(40px,7vw,68px);margin:12px 0}.intro p{color:var(--muted);margin:13px 0 0;font-size:17px}
+    .board{display:grid;grid-template-columns:1fr 260px;gap:22px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 12px 40px #252b2010}
+    .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.panel h2{font-size:16px;margin:0;letter-spacing:-.02em}
+    .count{font-size:12px;color:var(--muted)}.add{display:flex;gap:9px;margin-bottom:12px}
+    input{font:inherit;min-width:0}.add input{flex:1;border:1px solid var(--line);border-radius:10px;padding:12px 13px;outline:none}
+    .add input:focus{border-color:#7a9d85;box-shadow:0 0 0 3px #315f491a}.add button,.clear{border:0;border-radius:10px;background:var(--green);color:#fff;font:inherit;font-weight:650;padding:0 17px;cursor:pointer}.add button:hover{background:#244b38}
+    .tasks{list-style:none;padding:0;margin:10px 0 0}.task{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #f0f0eb}.task:last-child{border-bottom:0}
+    .task input{appearance:none;width:19px;height:19px;border:1.5px solid #c5c9c0;border-radius:50%;cursor:pointer;flex:0 0 auto}.task input:checked{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 4px white}
+    .task label{flex:1;overflow-wrap:anywhere;cursor:pointer}.task.done label{color:#999d95;text-decoration:line-through}.delete{border:0;background:none;color:#9a9e96;font-size:19px;line-height:1;cursor:pointer;padding:4px 7px;border-radius:7px}.delete:hover{background:#f7eeec;color:#a34437}
+    .empty{padding:28px 6px;color:var(--muted);text-align:center;font-size:14px}.side{display:grid;gap:14px}.note{background:var(--pale);border-radius:16px;padding:20px}.note .number{font:40px/1 Georgia,serif;color:var(--green);margin:12px 0 7px}.note p{font-size:13px;color:#58665b;margin:0}.hint{font-size:12px;color:var(--muted);padding:3px 2px}
+    @media(max-width:700px){.shell{padding-top:28px}.top{margin-bottom:50px}.board{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.panel{padding:19px}.date{max-width:130px;text-align:right}}
+    @media(max-width:420px){.side{grid-template-columns:1fr}.add button{padding:0 13px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top"><div class="brand">day<span>mark</span></div><div class="date" id="today"></div></header>
+    <section class="intro"><div class="eyebrow">A clear start</div><h1>Make room for<br>what matters.</h1><p>A small list for the things you want to move forward today.</p></section>
+    <section class="board" aria-label="Daily task list">
+      <div class="panel">
+        <div class="panel-head"><h2>Today’s list</h2><span class="count" id="count">0 tasks</span></div>
+        <form class="add" id="form"><input id="new-task" maxlength="120" placeholder="Add a task…" aria-label="New task" required><button type="submit">Add</button></form>
+        <ul class="tasks" id="tasks"></ul>
+      </div>
+      <aside class="side">
+        <div class="note"><div class="eyebrow">A little progress</div><div class="number" id="progress">0 / 0</div><p>tasks done today. Keep going at your own pace.</p></div>
+        <div class="hint">Your list is saved on this device automatically.</div>
+      </aside>
+    </section>
+  </main>
+  <script>
+    const KEY='daymark-tasks-v1';
+    let items=[];try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{items=[]}
+    const list=document.querySelector('#tasks'),count=document.querySelector('#count'),progress=document.querySelector('#progress');
+    document.querySelector('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(new Date());
+    function save(){localStorage.setItem(KEY,JSON.stringify(items));render()}
+    function render(){
+      list.replaceChildren();const done=items.filter(x=>x.done).length;
+      count.textContent=items.length+' '+(items.length===1?'task':'tasks');progress.textContent=done+' / '+items.length;
+      if(!items.length){const empty=document.createElement('li');empty.className='empty';empty.textContent='Nothing on the list yet. Add one small thing to begin.';list.append(empty);return}
+      items.forEach(item=>{const li=document.createElement('li');li.className='task'+(item.done?' done':'');
+        const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=item.done;checkbox.id='task-'+item.id;checkbox.setAttribute('aria-label','Mark task complete');checkbox.addEventListener('change',()=>{item.done=checkbox.checked;save()});
+        const label=document.createElement('label');label.htmlFor=checkbox.id;label.textContent=item.text;
+        const remove=document.createElement('button');remove.className='delete';remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Delete '+item.text);remove.addEventListener('click',()=>{items=items.filter(x=>x.id!==item.id);save()});
+        li.append(checkbox,label,remove);list.append(li)
+      })
+    }
+    document.querySelector('#form').addEventListener('submit',e=>{e.preventDefault();const input=document.querySelector('#new-task'),text=input.value.trim();if(!text)return;items.push({id:crypto.randomUUID(),text,done:false});input.value='';save();input.focus()});
+    render();
+  </script>
+</body>
+</html>
