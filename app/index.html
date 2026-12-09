@@ -233,7 +233,7 @@
     function fireReminder(task){
       const message=task.title+(task.category?' · '+task.category:'');
       playAlarmTone();
-      if('Notification' in window&&Notification.permission==='granted'){
+      if(!localStorage.getItem(PUSH_TOKEN_KEY)&&'Notification' in window&&Notification.permission==='granted'){
         const options={body:message,tag:'daymark-'+task.id,icon:'./icon.svg'};
         if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(registration=>registration.showNotification('Daymark reminder',options)).catch(()=>{});
         else{try{const n=new Notification('Daymark reminder',options);n.onclick=()=>{window.focus();n.close()}}catch{}}
@@ -254,7 +254,7 @@
           task.notifiedFor=scheduleKey;fireReminder(task);changed=true;
         }
       });
-      if(changed){localStorage.setItem(KEY,JSON.stringify({version:VERSION,tasks:state.tasks}));render()}
+      if(changed){localStorage.setItem(KEY,JSON.stringify({version:VERSION,tasks:state.tasks}));syncBackgroundReminders();render()}
     }
     function snoozeTask(id,minutes){const task=state.tasks.find(x=>x.id===id);if(!task)return;task.snoozeUntil=new Date(Date.now()+minutes*60000).toISOString();persist();toast('Reminder snoozed',task.title+' · '+minutes+' minutes')}
     function nextOccurrence(value,repeat){
