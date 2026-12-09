@@ -136,7 +136,7 @@ The deployment workflow uses `app/` as the canonical published directory. Keep t
 ## Troubleshooting
 
 - **The site still shows an older version:** confirm the latest Actions run succeeded, then reload the page. If it was previously installed, close and reopen it so the updated service worker can take control.
-- **No notification appears:** check site notification permission, keep Daymark open until the reminder time, and confirm the event time and reminder offset. Background alarms do not work after closing the browser.
+- **No notification appears:** confirm the Docker deployment is running, open Daymark from its HTTPS URL, enable closed-page alerts on that device, allow notifications in browser settings, and check that the reminder schedule is still active.
 - **Tasks are missing on another device:** data is browser-local. Import an exported JSON backup on the other device.
 - **Docker cannot bind port 8080:** choose another available host port, for example `-p 8081:80`, then open `http://localhost:8081`.
 - **Pages deployment fails:** inspect the failed job in the **Actions** tab and check Pages configuration and the `github-pages` environment permissions.
