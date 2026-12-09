@@ -76,16 +76,30 @@ function normalizeReminder(input, previous) {
   if (!id || !eventAt) return null;
   const repeat = repeatValues.has(input.repeat) ? input.repeat : 'none';
   const offset = allowedOffsets.has(Number(input.reminderOffset)) ? Number(input.reminderOffset) : 0;
-  const sameSchedule = previous && (eventAt === previous.sourceEventAt || eventAt === previous.eventAt);
+  const sameSchedule = previous && (eventAt === previous.sourceEventAt || eventAt === previous.eventAt)
+    && previous.reminderOffset === offset && previous.repeat === repeat;
   const snoozeUntil = isoDate(input.snoozeUntil);
-  const lastFiredAt = sameSchedule ? previous.lastFiredAt : '';
-  const effectiveEventAt = sameSchedule ? previous.eventAt : eventAt;
+  let lastFiredAt = sameSchedule ? previous.lastFiredAt : '';
+  let effectiveEventAt = sameSchedule ? previous.eventAt : eventAt;
   const effectiveSnooze = snoozeUntil || (sameSchedule ? previous.snoozeUntil : '');
+  let nextAt = effectiveSnooze || new Date(Date.parse(effectiveEventAt) - offset * 60000).toISOString();
+  const reportedFiredAt = isoDate(input.notifiedFor);
+  if (!effectiveSnooze && reportedFiredAt && reportedFiredAt === nextAt) {
+    lastFiredAt = nextAt;
+    if (repeat === 'none') nextAt = '';
+    else {
+      do {
+        effectiveEventAt = nextEvent(effectiveEventAt, repeat);
+        nextAt = new Date(Date.parse(effectiveEventAt) - offset * 60000).toISOString();
+      } while (Date.parse(nextAt) <= Date.now());
+    }
+  } else if (lastFiredAt && repeat === 'none' && !effectiveSnooze) {
+    nextAt = '';
+  }
   return {
     id, title: String(input.title || 'Reminder').slice(0, 160), repeat, reminderOffset: offset,
     eventAt: effectiveEventAt, sourceEventAt: sameSchedule ? previous.sourceEventAt : eventAt,
-    snoozeUntil: effectiveSnooze, lastFiredAt,
-    nextAt: effectiveSnooze || (lastFiredAt && repeat === 'none' ? '' : new Date(Date.parse(effectiveEventAt) - offset * 60000).toISOString())
+    snoozeUntil: effectiveSnooze, lastFiredAt, nextAt
   };
 }
 function dueTasks(client, now) {
