@@ -1,4 +1,4 @@
-const CACHE='daymark-static-v2';
+const CACHE='daymark-static-v3';
 const ROOT=new URL('./',self.registration.scope);
 const CORE=[new URL('./',ROOT).href,new URL('./index.html',ROOT).href,new URL('./manifest.webmanifest',ROOT).href,new URL('./icon.svg',ROOT).href];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
