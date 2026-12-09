@@ -3,3 +3,7 @@
 README.md
 Dockerfile
 .dockerignore
+node_modules
+.git
+.data
+npm-debug.log
