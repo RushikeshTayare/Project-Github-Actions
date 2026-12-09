@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: github-actions-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: github-actions-app
+  template:
+    metadata:
+      labels:
+        app: github-actions-app
+    spec:
+      containers:
+        - name: github-actions-app
+          # Build and load this image into the cluster, or use a registry image.
+          image: docker.io/rushikeshtayare/project-github-actions:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
