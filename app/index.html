@@ -162,7 +162,7 @@
     async function syncBackgroundReminders(){
       const token=localStorage.getItem(PUSH_TOKEN_KEY);if(!token)return;
       try{
-        const response=await fetch('./api/sync',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+token},body:JSON.stringify({reminders:state.tasks.map(task=>({id:task.id,title:task.title,eventAt:task.eventAt,reminderOffset:task.reminderOffset,repeat:task.repeat,snoozeUntil:task.snoozeUntil,done:task.done,archived:task.archived}))})});
+        const response=await fetch('./api/sync',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+token},body:JSON.stringify({reminders:state.tasks.map(task=>({id:task.id,title:task.title,eventAt:task.eventAt,reminderOffset:task.reminderOffset,repeat:task.repeat,snoozeUntil:task.snoozeUntil,notifiedFor:task.notifiedFor,done:task.done,archived:task.archived}))})});
         if(response.status===401){localStorage.removeItem(PUSH_TOKEN_KEY);return false}
         if(!response.ok)throw new Error('Could not sync reminders.');
         const result=await response.json();let changed=false;
