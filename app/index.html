@@ -435,7 +435,9 @@
       if(event.key==='Escape'&&document.activeElement===$('#search')){$('#search').value='';render()}
     });
     if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(()=>syncBackgroundReminders()).catch(()=>{}));
-    render();checkReminders();setInterval(checkReminders,15000);
+    render();
+    const startReminderChecks=()=>{checkReminders();setInterval(checkReminders,15000)};
+    if(localStorage.getItem(PUSH_TOKEN_KEY))syncBackgroundReminders().finally(startReminderChecks);else startReminderChecks();
   })();
   </script>
 </body>
