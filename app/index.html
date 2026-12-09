@@ -77,6 +77,7 @@
           <div class="alarm-controls">
             <label class="alarm-toggle"><input id="alarm-enabled" type="checkbox" checked> Play an alarm tone for reminders</label>
             <button class="plain-button" id="test-alarm" type="button">Test tone</button>
+            <button class="plain-button" id="enable-background-alerts" type="button">Enable alerts when Daymark is closed</button>
             <span id="alarm-status" role="status" aria-live="polite"></span>
           </div>
         </form>
@@ -113,7 +114,7 @@
   <script>
   (() => {
     'use strict';
-    const KEY='daymark-tasks-v1', VERSION=2, ALARM_KEY='daymark-alarm-enabled';
+    const KEY='daymark-tasks-v1', VERSION=2, ALARM_KEY='daymark-alarm-enabled', PUSH_TOKEN_KEY='daymark-push-token';
     const $=selector=>document.querySelector(selector);
     const taskList=$('#task-list'), toastStack=$('#toast-stack');
     let alarmAudioContext=null, nextAlarmAt=0;
@@ -138,7 +139,7 @@
       let saved=[];try{const parsed=JSON.parse(localStorage.getItem(KEY)||'[]');saved=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.tasks)?parsed.tasks:[])}catch{}
       return {tasks:saved.slice(0,500).map(normalizeTask)};
     }
-    function persist(){localStorage.setItem(KEY,JSON.stringify({version:VERSION,tasks:state.tasks}));render()}
+    function persist(){localStorage.setItem(KEY,JSON.stringify({version:VERSION,tasks:state.tasks}));render();syncBackgroundReminders()}
     function localDayKey(date){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')}
     function toLocalInput(value){if(!value)return '';const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
     function fromLocalInput(value){return value?new Date(value).toISOString():''}
@@ -153,6 +154,39 @@
     function rememberUndo(message,undo){
       lastUndo=undo;const box=toast('Undo available',message,[{label:'Undo',run:()=>{const action=lastUndo;lastUndo=null;if(action)action();}},{label:'Dismiss',run:()=>{lastUndo=null}}],8000);
       box.dataset.kind='undo';
+    }
+    function applicationServerKey(value){
+      const padded=value+'='.repeat((4-value.length%4)%4),raw=atob(padded.replace(/-/g,'+').replace(/_/g,'/'));
+      return Uint8Array.from(raw,character=>character.charCodeAt(0));
+    }
+    async function syncBackgroundReminders(){
+      const token=localStorage.getItem(PUSH_TOKEN_KEY);if(!token)return;
+      try{
+        const response=await fetch('./api/sync',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+token},body:JSON.stringify({reminders:state.tasks.map(task=>({id:task.id,title:task.title,eventAt:task.eventAt,reminderOffset:task.reminderOffset,repeat:task.repeat,snoozeUntil:task.snoozeUntil,done:task.done,archived:task.archived}))})});
+        if(response.status===401){localStorage.removeItem(PUSH_TOKEN_KEY);return}
+        if(!response.ok)throw new Error('Could not sync reminders.');
+      }catch(error){console.warn('Background reminder sync failed:',error.message)}
+    }
+    async function enableBackgroundAlerts(){
+      const button=$('#enable-background-alerts');button.disabled=true;
+      try{
+        if(!('PushManager' in window)||!('serviceWorker' in navigator))throw new Error('Push alerts are not supported in this browser.');
+        if(!await requestNotificationPermission())throw new Error('Allow notifications in your browser to enable closed-page alerts.');
+        const configResponse=await fetch('./api/config',{cache:'no-store'});
+        if(!configResponse.ok)throw new Error('Closed-page alerts need the Docker server. Open Daymark from its hosted Docker address.');
+        const config=await configResponse.json(),registration=await navigator.serviceWorker.ready;
+        let subscription=await registration.pushManager.getSubscription();
+        if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:applicationServerKey(config.publicKey)});
+        let token=localStorage.getItem(PUSH_TOKEN_KEY);
+        if(!token){
+          const response=await fetch('./api/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({subscription})});
+          if(!response.ok)throw new Error('Could not register this device for reminders.');
+          token=(await response.json()).token;localStorage.setItem(PUSH_TOKEN_KEY,token);
+        }
+        await syncBackgroundReminders();
+        $('#reminder-help').textContent='Closed-page alerts are enabled for this device. Notification sound is controlled by your device.';
+      }catch(error){$('#reminder-help').textContent=error.message||'Could not enable closed-page alerts.'}
+      finally{button.disabled=false}
     }
     function requestNotificationPermission(){
       if(!('Notification' in window)){$('#reminder-help').textContent='This browser does not support notifications. In-page reminders work while Daymark is open.';return Promise.resolve(false)}
@@ -341,6 +375,8 @@
     alarmEnabled.checked=localStorage.getItem(ALARM_KEY)!=='false';
     $('#alarm-status').textContent=alarmEnabled.checked?'Alarm tone is on.':'Alarm tone is off.';
     alarmEnabled.addEventListener('change',()=>{localStorage.setItem(ALARM_KEY,String(alarmEnabled.checked));$('#alarm-status').textContent=alarmEnabled.checked?'Alarm tone is on.':'Alarm tone is off.';if(alarmEnabled.checked)unlockAlarmAudio()});
+    $('#enable-background-alerts').addEventListener('click',enableBackgroundAlerts);
+    if(localStorage.getItem(PUSH_TOKEN_KEY))$('#enable-background-alerts').textContent='Refresh closed-page alerts';
     $('#test-alarm').addEventListener('click',async()=>{if(!alarmEnabled.checked){$('#alarm-status').textContent='Turn on the alarm tone to test it.';return}unlockAlarmAudio();$('#alarm-status').textContent=await playAlarmTone()?'Playing a short test tone.':'Sound was blocked or is unavailable; check device volume and browser settings.'});
     document.addEventListener('pointerdown',unlockAlarmAudio,{once:true});
     document.addEventListener('keydown',unlockAlarmAudio,{once:true});
@@ -387,7 +423,7 @@
       if(event.key.toLowerCase()==='n'&&!['input','textarea','select'].includes(tag)){event.preventDefault();$('#new-title').focus()}
       if(event.key==='Escape'&&document.activeElement===$('#search')){$('#search').value='';render()}
     });
-    if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+    if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(()=>syncBackgroundReminders()).catch(()=>{}));
     render();checkReminders();setInterval(checkReminders,15000);
   })();
   </script>
