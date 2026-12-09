@@ -54,7 +54,7 @@ The GitHub Actions Docker build and Pages deployment are separate jobs. The Page
 
 - Tasks, theme, and display preferences are saved in the current browser's local storage. They are not uploaded to a server and do not automatically sync to other browsers or devices.
 - Use **Export backup** to save a JSON copy, then **Import backup** in another browser. Imports are size-limited and normalized before saving.
-- The app checks for due reminders while its page is open. Grant notification permission to allow the browser to show notification alerts.
+- The app checks for due reminders while its page is open. Grant notification permission to allow the browser to show notification alerts. A short alarm tone is generated locally, can be tested or turned off, and uses browser audio; the page must be open and audio allowed for it to play.
 - Closing the browser or app stops reminder checks. The service worker contains a push-event handler, but this repository does not configure push subscriptions, a notification server, or scheduled backend jobs; background alarms are therefore not available.
 - The service worker caches the app shell for offline loading. Browser support and first-time network access affect offline installation and availability.
 
