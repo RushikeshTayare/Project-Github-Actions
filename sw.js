@@ -14,7 +14,10 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',event=>{
   let data={title:'Daymark reminder',body:'You have an upcoming event.',url:'./'};
   try{if(event.data)data={...data,...event.data.json()}}catch{}
-  event.waitUntil(self.registration.showNotification(data.title,{body:data.body,icon:new URL('./icon.svg',ROOT).href,tag:data.tag||'daymark-push',data:{url:data.url}}));
+  event.waitUntil(self.registration.showNotification(data.title,{
+    body:data.body,icon:new URL('./icon.svg',ROOT).href,tag:data.tag||'daymark-push',
+    renotify:true,requireInteraction:true,vibrate:[500,250,500],data:{url:data.url}
+  }));
 });
 self.addEventListener('notificationclick',event=>{
   event.notification.close();const target=new URL(event.notification.data?.url||'./',ROOT).href;
