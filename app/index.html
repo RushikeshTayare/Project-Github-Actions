@@ -169,11 +169,11 @@
         const context=alarmAudioContext;
         if(context.state==='suspended')await context.resume();
         if(context.state!=='running')return false;
-        const start=Math.max(context.currentTime+0.03,nextAlarmAt),notes=[880,660,880,988,880,660,880,988,880,988];
+        const start=Math.max(context.currentTime+0.03,nextAlarmAt),notes=[880,660,880,988,880,660,880,988,880,988,880,660,880,988,880,988];
         notes.forEach((frequency,index)=>{
           const at=start+index*0.48,oscillator=context.createOscillator(),gain=context.createGain();
           oscillator.type='sine';oscillator.frequency.setValueAtTime(frequency,at);
-          gain.gain.setValueAtTime(0.0001,at);gain.gain.exponentialRampToValueAtTime(0.85,at+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,at+0.4);
+          gain.gain.setValueAtTime(0.0001,at);gain.gain.exponentialRampToValueAtTime(1,at+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,at+0.4);
           oscillator.connect(gain);gain.connect(context.destination);oscillator.start(at);oscillator.stop(at+0.42);
         });
         nextAlarmAt=start+notes.length*0.48+0.15;
