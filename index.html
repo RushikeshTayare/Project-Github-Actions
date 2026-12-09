@@ -165,6 +165,16 @@
         const response=await fetch('./api/sync',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+token},body:JSON.stringify({reminders:state.tasks.map(task=>({id:task.id,title:task.title,eventAt:task.eventAt,reminderOffset:task.reminderOffset,repeat:task.repeat,snoozeUntil:task.snoozeUntil,done:task.done,archived:task.archived}))})});
         if(response.status===401){localStorage.removeItem(PUSH_TOKEN_KEY);return false}
         if(!response.ok)throw new Error('Could not sync reminders.');
+        const result=await response.json();let changed=false;
+        for(const fired of result.fired||[]){
+          const task=state.tasks.find(item=>item.id===fired.id&&item.eventAt===fired.eventAt);
+          if(task){task.notifiedFor=new Date(Date.parse(fired.eventAt)-task.reminderOffset*60000).toISOString();task.snoozeUntil='';changed=true}
+        }
+        for(const reminder of result.reminders||[]){
+          const task=state.tasks.find(item=>item.id===reminder.id);
+          if(task&&task.eventAt!==reminder.eventAt){task.eventAt=reminder.eventAt;changed=true}
+        }
+        if(changed)localStorage.setItem(KEY,JSON.stringify({version:VERSION,tasks:state.tasks}));
         return true;
       }catch(error){console.warn('Background reminder sync failed:',error.message);return false}
     }
@@ -425,7 +435,9 @@
       if(event.key==='Escape'&&document.activeElement===$('#search')){$('#search').value='';render()}
     });
     if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(()=>syncBackgroundReminders()).catch(()=>{}));
-    render();checkReminders();setInterval(checkReminders,15000);
+    render();
+    const startReminderChecks=()=>{checkReminders();setInterval(checkReminders,15000)};
+    if(localStorage.getItem(PUSH_TOKEN_KEY))syncBackgroundReminders().finally(startReminderChecks);else startReminderChecks();
   })();
   </script>
 </body>
