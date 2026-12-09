@@ -73,7 +73,7 @@
             <label class="wide">Notes<textarea id="new-notes" maxlength="500" placeholder="Optional details"></textarea></label>
             <label class="wide">Subtasks<textarea id="new-subtasks" maxlength="500" placeholder="One subtask per line"></textarea></label>
           </div>
-          <p class="helper" id="reminder-help">Reminders run while Daymark is open. Allow notifications for visible alerts; alarms do not run after the browser closes.</p>
+          <p class="helper" id="reminder-help">Reminders run while Daymark is open. Use Daymark's Docker server to enable alerts when the page is closed; notification sound is controlled by your device.</p>
           <div class="alarm-controls">
             <label class="alarm-toggle"><input id="alarm-enabled" type="checkbox" checked> Play an alarm tone for reminders</label>
             <button class="plain-button" id="test-alarm" type="button">Test tone</button>
@@ -163,9 +163,10 @@
       const token=localStorage.getItem(PUSH_TOKEN_KEY);if(!token)return;
       try{
         const response=await fetch('./api/sync',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+token},body:JSON.stringify({reminders:state.tasks.map(task=>({id:task.id,title:task.title,eventAt:task.eventAt,reminderOffset:task.reminderOffset,repeat:task.repeat,snoozeUntil:task.snoozeUntil,done:task.done,archived:task.archived}))})});
-        if(response.status===401){localStorage.removeItem(PUSH_TOKEN_KEY);return}
+        if(response.status===401){localStorage.removeItem(PUSH_TOKEN_KEY);return false}
         if(!response.ok)throw new Error('Could not sync reminders.');
-      }catch(error){console.warn('Background reminder sync failed:',error.message)}
+        return true;
+      }catch(error){console.warn('Background reminder sync failed:',error.message);return false}
     }
     async function enableBackgroundAlerts(){
       const button=$('#enable-background-alerts');button.disabled=true;
@@ -183,14 +184,14 @@
           if(!response.ok)throw new Error('Could not register this device for reminders.');
           token=(await response.json()).token;localStorage.setItem(PUSH_TOKEN_KEY,token);
         }
-        await syncBackgroundReminders();
+        if(!await syncBackgroundReminders())throw new Error('Could not sync reminders with the Docker server.');
         $('#reminder-help').textContent='Closed-page alerts are enabled for this device. Notification sound is controlled by your device.';
       }catch(error){$('#reminder-help').textContent=error.message||'Could not enable closed-page alerts.'}
       finally{button.disabled=false}
     }
     function requestNotificationPermission(){
       if(!('Notification' in window)){$('#reminder-help').textContent='This browser does not support notifications. In-page reminders work while Daymark is open.';return Promise.resolve(false)}
-      if(Notification.permission==='granted'){$('#reminder-help').textContent='Notifications are enabled. Keep Daymark open for reminders.';return Promise.resolve(true)}
+      if(Notification.permission==='granted'){$('#reminder-help').textContent='Notifications are enabled. Enable closed-page alerts for reminders to arrive when Daymark is closed.';return Promise.resolve(true)}
       if(Notification.permission==='denied'){$('#reminder-help').textContent='Notifications are blocked. In-page reminders still work while Daymark is open; change permission in browser settings for alerts.';return Promise.resolve(false)}
       return Notification.requestPermission().then(permission=>{const ok=permission==='granted';$('#reminder-help').textContent=ok?'Notifications are enabled. Keep Daymark open for reminders.':'Notifications were not allowed. In-page reminders work while Daymark is open.';return ok});
     }
