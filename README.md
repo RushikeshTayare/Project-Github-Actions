@@ -65,11 +65,14 @@ Requirements: [Docker](https://docs.docker.com/get-docker/) installed and runnin
 From the repository root:
 
 ```sh
-docker build -t daymark-web .
-docker run --rm -p 8080:80 daymark-web
+docker compose up --build -d
 ```
 
-Open [http://localhost:8080](http://localhost:8080). Press `Ctrl+C` to stop the container. The container serves the files from `app/` with Nginx on port 80; port 8080 is the local host port in this example.
+Open [http://localhost:8080](http://localhost:8080). To stop the app, run `docker compose down`. The named `daymark_data` volume keeps the generated push keys and reminder subscriptions across container restarts; keep this volume when updating the image.
+
+For alerts while the app is closed, deploy this Docker app at a public HTTPS address and open Daymark from that address. In the app, allow browser notifications and choose **Enable alerts when Daymark is closed**. The server checks due reminders while it is running and sends web push notifications to subscribed devices. Your browser or operating system controls notification sound and delivery; web pages cannot force audio or override silent mode. The GitHub Pages site remains static and cannot run the scheduler.
+
+The push server stores browser subscriptions and the title and schedule of active reminders in its data volume. Keep that volume private and persistent. The server generates and stores its VAPID keys there on first startup; losing those keys requires devices to subscribe again.
 
 ## GitHub Actions workflow
 
