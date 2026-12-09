@@ -30,7 +30,7 @@ Daymark is a lightweight daily planner for tasks, events, and reminders. It is a
 
 ## Architecture
 
-Daymark uses plain HTML, CSS, and JavaScript. It has no framework build step, API server, user accounts, or database.
+The web app uses plain HTML, CSS, and JavaScript. GitHub Pages serves it as a static site. The Docker deployment also runs a small Node.js push server with a persistent JSON data file for subscriptions and reminder schedules.
 
 ```mermaid
 flowchart LR
@@ -48,14 +48,15 @@ flowchart LR
   Artifact --> Deploy[Deploy to GitHub Pages]
 ```
 
-The GitHub Actions Docker build and Pages deployment are separate jobs. The Pages deployment publishes the static files in `app/`; it does not run the Docker image. The Docker image packages the same app in Nginx for local use. The workflow builds the image for validation but does not publish it to a container registry.
+The GitHub Actions Docker build and Pages deployment are separate jobs. The Pages deployment publishes the static files in `app/`; it does not run the Docker image. The Docker image serves the app and runs the push scheduler. The workflow builds the image for validation but does not publish it to a container registry.
 
 ## Data and reminder behavior
 
 - Tasks, theme, and display preferences are saved in the current browser's local storage. They are not uploaded to a server and do not automatically sync to other browsers or devices.
 - Use **Export backup** to save a JSON copy, then **Import backup** in another browser. Imports are size-limited and normalized before saving.
-- The app checks for due reminders while its page is open. Grant notification permission to allow the browser to show notification alerts. A short alarm tone is generated locally, can be tested or turned off, and uses browser audio; the page must be open and audio allowed for it to play.
-- Closing the browser or app stops reminder checks. The service worker contains a push-event handler, but this repository does not configure push subscriptions, a notification server, or scheduled backend jobs; background alarms are therefore not available.
+- By default, Daymark checks due reminders while its page is open and plays the locally generated alarm tone. Use **Enable alerts when Daymark is closed** to register this browser with the Docker push server; the server then schedules web push notifications while it is running.
+- GitHub Pages only hosts the static app and cannot run the scheduler. For closed-page alerts, open Daymark from the public HTTPS URL of the Docker deployment, allow notifications, and enable closed-page alerts on each device.
+- Web push requires internet access, an active browser push service, and device notification permission. The browser or operating system controls whether a notification makes a sound or vibrates; the app cannot force audio or override silent mode. Task titles and active reminder schedules are stored in the Docker server's persistent data volume.
 - The service worker caches the app shell for offline loading. Browser support and first-time network access affect offline installation and availability.
 
 ## Run locally with Docker
@@ -111,9 +112,12 @@ If Pages has not been enabled for the repository yet, the workflow attempts to e
 ├── app/
 │   ├── index.html             # App markup, styles, and browser-side logic
 │   ├── manifest.webmanifest   # Installable web app metadata
-│   ├── sw.js                  # Offline cache and notification event handlers
+│   ├── sw.js                  # Offline cache and push notification handler
 │   └── icon.svg               # App icon
-├── Dockerfile                 # Nginx container for the static app
+├── Dockerfile                 # Node container for app and push server
+├── docker-compose.yml         # Persistent data volume for push schedules
+├── package.json               # Push server dependency
+├── server.mjs                 # Push subscription API and scheduler
 ├── README.md
 └── index.html, manifest...,   # Root-level copies kept in sync for root hosting
     sw.js, icon.svg
